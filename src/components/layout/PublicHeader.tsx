@@ -1,0 +1,86 @@
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { Menu, X } from "lucide-react";
+import { Logo } from "@/components/Logo";
+import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
+
+const NAV = [
+  { label: "Home", to: "/" as const },
+  { label: "Campus Marketplace", to: "/student/marketplace" as const },
+  { label: "Opportunities", to: "/student/opportunities" as const },
+  { label: "About", to: "/#about" as const },
+];
+
+export function PublicHeader() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <Logo />
+        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+          {NAV.map((item) => (
+            <Link
+              key={item.label}
+              to={item.to}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              activeOptions={{ exact: item.to === "/" }}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="hidden items-center gap-2 md:flex">
+          <Button variant="ghost" asChild={false} onClick={() => undefined} className="hidden" />
+          <Link
+            to="/login"
+            className="rounded-xl px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+          >
+            Login
+          </Link>
+          <Link
+            to="/signup"
+            className="gradient-primary inline-flex h-10 items-center rounded-xl px-4 text-sm font-medium text-primary-foreground shadow-glow transition-opacity hover:opacity-90"
+          >
+            Sign Up
+          </Link>
+        </div>
+        <button
+          className="rounded-lg p-2 text-foreground md:hidden"
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </div>
+      {open ? (
+        <nav className="border-t border-border bg-background px-4 py-3 md:hidden" aria-label="Mobile">
+          <div className="flex flex-col gap-1">
+            {NAV.map((item) => (
+              <Link
+                key={item.label}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                className={cn("rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary")}
+              >
+                {item.label}
+              </Link>
+            ))}
+            <Link to="/login" onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-secondary">
+              Login
+            </Link>
+            <Link
+              to="/signup"
+              onClick={() => setOpen(false)}
+              className="gradient-primary mt-2 rounded-xl px-4 py-2.5 text-center text-sm font-medium text-primary-foreground"
+            >
+              Sign Up
+            </Link>
+          </div>
+        </nav>
+      ) : null}
+    </header>
+  );
+}
