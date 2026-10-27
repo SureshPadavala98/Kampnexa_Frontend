@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Heart, MapPin, Clock3, BadgeCheck } from "lucide-react";
 import type { Listing } from "@/data/types";
 import { categoryLabel, conditionLabel } from "@/data/types";
-import { collegeShortName } from "@/data/colleges";
+import { collegeById, collegeShortName } from "@/data/colleges";
 import { formatINR, timeAgo } from "@/utils/format";
 import { Badge } from "@/components/ui/Badge";
 import { ListingImageTile } from "@/components/ListingImageTile";
@@ -58,9 +58,10 @@ export function ListingCard({
         </div>
         <div className="mt-auto flex items-center justify-between pt-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
-            <MapPin className="h-3.5 w-3.5" aria-hidden />
-            {collegeShortName(listing.collegeId ? "" : "")}
-            <span>{listing.city}</span>
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="truncate">
+              {collegeShortName(collegeById(listing.collegeId)?.name ?? "")} · {listing.city}
+            </span>
           </span>
           <span className="inline-flex items-center gap-1">
             <Clock3 className="h-3.5 w-3.5" aria-hidden />
