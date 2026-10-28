@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { Mail, MapPin } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
+const FOOTER_LINKS: { label: string; to: string; hash?: string; mailto?: string }[] = [];
+
 export function PublicFooter() {
   return (
     <footer className="border-t border-border bg-secondary/40">
@@ -34,11 +36,11 @@ export function PublicFooter() {
         <nav aria-label="Company links">
           <h3 className="text-sm font-semibold text-foreground">Company</h3>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-            <li><Link to="/#about" className="hover:text-primary">About</Link></li>
-            <li><Link to="/#how-it-works" className="hover:text-primary">How it works</Link></li>
-            <li><Link to="/#trust" className="hover:text-primary">Trust &amp; Safety</Link></li>
+            <li><Link to="/" hash="about" className="hover:text-primary">About</Link></li>
+            <li><Link to="/" hash="how-it-works" className="hover:text-primary">How it works</Link></li>
+            <li><Link to="/" hash="trust" className="hover:text-primary">Trust &amp; Safety</Link></li>
             <li><a href="mailto:support@kampnexa.in" className="hover:text-primary">Help &amp; Contact</a></li>
-            <li><Link to="/#trust" className="hover:text-primary">Terms &amp; Privacy</Link></li>
+            <li><Link to="/" hash="trust" className="hover:text-primary">Terms &amp; Privacy</Link></li>
           </ul>
         </nav>
       </div>
@@ -50,3 +52,5 @@ export function PublicFooter() {
     </footer>
   );
 }
+
+export type { FOOTER_LINKS };
