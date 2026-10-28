@@ -2,14 +2,19 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
-import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
-const NAV = [
-  { label: "Home", to: "/" as const },
-  { label: "Campus Marketplace", to: "/student/marketplace" as const },
-  { label: "Opportunities", to: "/student/opportunities" as const },
-  { label: "About", to: "/#about" as const },
+interface NavItem {
+  label: string;
+  to: string;
+  hash?: string;
+}
+
+const NAV: NavItem[] = [
+  { label: "Home", to: "/" },
+  { label: "Campus Marketplace", to: "/student/marketplace" },
+  { label: "Opportunities", to: "/student/opportunities" },
+  { label: "About", to: "/", hash: "about" },
 ];
 
 export function PublicHeader() {
@@ -24,15 +29,15 @@ export function PublicHeader() {
             <Link
               key={item.label}
               to={item.to}
+              hash={item.hash}
               className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              activeOptions={{ exact: item.to === "/" }}
+              activeOptions={{ exact: item.to === "/" && !item.hash }}
             >
               {item.label}
             </Link>
           ))}
         </nav>
         <div className="hidden items-center gap-2 md:flex">
-          <Button variant="ghost" asChild={false} onClick={() => undefined} className="hidden" />
           <Link
             to="/login"
             className="rounded-xl px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
@@ -62,6 +67,7 @@ export function PublicHeader() {
               <Link
                 key={item.label}
                 to={item.to}
+                hash={item.hash}
                 onClick={() => setOpen(false)}
                 className={cn("rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary")}
               >
