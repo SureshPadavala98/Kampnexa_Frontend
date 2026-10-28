@@ -1,0 +1,311 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { SlidersHorizontal, X } from "lucide-react";
+import { toast } from "sonner";
+import { PageHeader } from "@/components/PageContainer";
+import { SearchBar } from "@/components/SearchBar";
+import { ListingCard } from "@/components/ListingCard";
+import { EmptyState } from "@/components/EmptyState";
+import { CardSkeletonGrid } from "@/components/ui/Skeleton";
+import { Button } from "@/components/ui/Button";
+import { Field, Input, Select } from "@/components/ui/Input";
+import { SafetyNotice } from "@/components/StatusBadges";
+import { LISTING_CATEGORIES, type ListingCategory, type ProductCondition } from "@/data/types";
+import { CONDITIONS } from "@/data/types";
+import { COLLEGES, collegeById } from "@/data/colleges";
+import { queryListings, toggleSaveListing, marketplaceStates, marketplaceCities } from "@/services/marketplaceService";
+import { useKampnexa } from "@/hooks/useKampnexa";
+import { useHydrated } from "@tanstack/react-router";
+import { formatINR } from "@/utils/format";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/student/marketplace")({
+  head: () => ({
+    meta: [
+      { title: "Campus Marketplace — Kampnexa" },
+      {
+        name: "description",
+        content:
+          "Browse second-hand books, laptops, cycles and hostel essentials from verified students across multiple colleges.",
+      },
+      { property: "og:title", content: "Campus Marketplace — Kampnexa" },
+      { property: "og:description", content: "Buy and sell second-hand products with students across Indian colleges." },
+      { property: "og:type", content: "website" },
+    ],
+  }),
+  component: MarketplacePage,
+});
+
+type Sort = "newest" | "price-asc" | "price-desc";
+
+interface Filters {
+  search: string;
+  category: ListingCategory | "all";
+  collegeId: string | "all";
+  city: string | "all";
+  state: string | "all";
+  minPrice: string;
+  maxPrice: string;
+  conditions: ProductCondition[];
+  sort: Sort;
+}
+
+const INITIAL: Filters = {
+  search: "",
+  category: "all",
+  collegeId: "all",
+  city: "all",
+  state: "all",
+  minPrice: "",
+  maxPrice: "",
+  conditions: [],
+  sort: "newest",
+};
+
+const PAGE_SIZE = 9;
+
+function MarketplacePage() {
+  const hydrated = useHydrated();
+  const state = useKampnexa();
+  const [filters, setFilters] = useState<Filters>(INITIAL);
+  const [page, setPage] = useState(1);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  // Simulate a brief loading state so the skeleton/empty/error states are real UI.
+  const [loading, setLoading] = useState(true);
+  useMemo(() => {
+    setLoading(hydrated ? false : true);
+    return null;
+  }, [hydrated]);
+
+  const result = useMemo(() => {
+    if (!hydrated) return { items: [], total: 0, hasMore: false };
+    return queryListings({
+      search: filters.search || undefined,
+      category: filters.category,
+      collegeId: filters.collegeId,
+      city: filters.city,
+      state: filters.state,
+      minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
+      maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
+      conditions: filters.conditions.length ? filters.conditions : undefined,
+      sort: filters.sort,
+      page,
+      pageSize: PAGE_SIZE,
+    });
+  }, [filters, page, hydrated, state.myListings.length, state.savedListings.length]);
+
+  const activeFilterCount =
+    (filters.category !== "all" ? 1 : 0) +
+    (filters.collegeId !== "all" ? 1 : 0) +
+    (filters.city !== "all" ? 1 : 0) +
+    (filters.state !== "all" ? 1 : 0) +
+    (filters.minPrice ? 1 : 0) +
+    (filters.maxPrice ? 1 : 0) +
+    filters.conditions.length;
+
+  const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => {
+    setFilters((f) => ({ ...f, [key]: value }));
+    setPage(1);
+  };
+
+  const toggleCondition = (c: ProductCondition) => {
+    setFilters((f) => ({
+      ...f,
+      conditions: f.conditions.includes(c) ? f.conditions.filter((x) => x !== c) : [...f.conditions, c],
+    }));
+    setPage(1);
+  };
+
+  const filterPanel = (
+    <div className="space-y-5">
+      <div>
+        <p className="mb-2 text-sm font-semibold text-foreground">Category</p>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            onClick={() => setFilter("category", "all")}
+            className={cn(
+              "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+              filters.category === "all" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-accent",
+            )}
+          >
+            All
+          </button>
+          {LISTING_CATEGORIES.map((c) => (
+            <button
+              key={c.value}
+              onClick={() => setFilter("category", c.value)}
+              className={cn(
+                "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                filters.category === c.value ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-accent",
+              )}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <Field label="College" htmlFor="f-college">
+        <Select id="f-college" value={filters.collegeId} onChange={(e) => setFilter("collegeId", e.target.value)}>
+          <option value="all">All colleges</option>
+          {COLLEGES.filter((c) => c.id !== "kakatiya" || true).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="State" htmlFor="f-state">
+          <Select id="f-state" value={filters.state} onChange={(e) => { setFilter("state", e.target.value); setFilter("city", "all"); }}>
+            <option value="all">All states</option>
+            {marketplaceStates().map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="City" htmlFor="f-city">
+          <Select id="f-city" value={filters.city} onChange={(e) => setFilter("city", e.target.value)}>
+            <option value="all">All cities</option>
+            {marketplaceCities().map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Min price (₹)" htmlFor="f-min">
+          <Input id="f-min" inputMode="numeric" placeholder="0" value={filters.minPrice} onChange={(e) => setFilter("minPrice", e.target.value)} />
+        </Field>
+        <Field label="Max price (₹)" htmlFor="f-max">
+          <Input id="f-max" inputMode="numeric" placeholder="50000" value={filters.maxPrice} onChange={(e) => setFilter("maxPrice", e.target.value)} />
+        </Field>
+      </div>
+
+      <div>
+        <p className="mb-2 text-sm font-semibold text-foreground">Condition</p>
+        <div className="flex flex-wrap gap-1.5">
+          {CONDITIONS.map((c) => (
+            <button
+              key={c.value}
+              onClick={() => toggleCondition(c.value)}
+              aria-pressed={filters.conditions.includes(c.value)}
+              className={cn(
+                "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                filters.conditions.includes(c.value) ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-accent",
+              )}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {activeFilterCount > 0 ? (
+        <Button variant="ghost" size="sm" onClick={() => { setFilters(INITIAL); setPage(1); }}>
+          <X className="h-4 w-4" aria-hidden /> Clear all filters ({activeFilterCount})
+        </Button>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Campus Marketplace"
+        description="Second-hand products from verified students across multiple colleges. Meet on campus, pay after inspection."
+        action={
+          <Button onClick={() => window.location.assign("/student/sell")} className="hidden sm:inline-flex">
+            + Sell an item
+          </Button>
+        }
+      />
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <SearchBar
+          className="flex-1"
+          placeholder="Search by title, keyword or college…"
+          ariaLabel="Search marketplace"
+          value={filters.search}
+          onChange={(v) => setFilter("search", v)}
+        />
+        <div className="flex items-center gap-2">
+          <Select
+            aria-label="Sort listings"
+            value={filters.sort}
+            onChange={(e) => setFilter("sort", e.target.value as Sort)}
+            className="w-44"
+          >
+            <option value="newest">Newest first</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+          </Select>
+          <Button variant="outline" className="lg:hidden" onClick={() => setMobileFiltersOpen((o) => !o)}>
+            <SlidersHorizontal className="h-4 w-4" aria-hidden />
+            Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+        <aside className={cn("lg:block", mobileFiltersOpen ? "block" : "hidden")} aria-label="Filters">
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-soft lg:sticky lg:top-6">{filterPanel}</div>
+        </aside>
+
+        <div className="space-y-5">
+          <p className="text-sm text-muted-foreground">
+            {hydrated
+              ? `${result.total} listing${result.total === 1 ? "" : "s"} found`
+              : "Loading listings…"}
+          </p>
+
+          {!hydrated ? (
+            <CardSkeletonGrid count={6} />
+          ) : result.items.length === 0 ? (
+            <EmptyState
+              icon={activeFilterCount || filters.search ? SlidersHorizontal : Store}
+              title="No listings match"
+              description={
+                activeFilterCount || filters.search
+                  ? "Try removing a filter or searching with different keywords."
+                  : "Nothing has been listed with these filters yet — check back soon."
+              }
+              actionLabel={activeFilterCount || filters.search ? "Clear filters" : undefined}
+              onAction={activeFilterCount || filters.search ? () => { setFilters(INITIAL); setPage(1); } : undefined}
+            />
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {result.items.map((l) => (
+                  <ListingCard
+                    key={l.id}
+                    listing={l}
+                    saved={state.savedListings.includes(l.id)}
+                    onToggleSave={() => {
+                      const saved = toggleSaveListing(l.id);
+                      toast.success(saved ? "Saved to your list." : "Removed from saved.");
+                    }}
+                  />
+                ))}
+              </div>
+              {result.hasMore ? (
+                <div className="text-center">
+                  <Button variant="outline" onClick={() => setPage((p) => p + 1)}>
+                    Load more listings ({result.total - result.items.length} remaining)
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          )}
+
+          <SafetyNotice />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export { formatINR };
