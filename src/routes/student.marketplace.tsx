@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageContainer";
@@ -10,13 +10,11 @@ import { CardSkeletonGrid } from "@/components/ui/Skeleton";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Input";
 import { SafetyNotice } from "@/components/StatusBadges";
-import { LISTING_CATEGORIES, type ListingCategory, type ProductCondition } from "@/data/types";
-import { CONDITIONS } from "@/data/types";
-import { COLLEGES, collegeById } from "@/data/colleges";
+import { LISTING_CATEGORIES, CONDITIONS, type ListingCategory, type ProductCondition } from "@/data/types";
+import { COLLEGES } from "@/data/colleges";
 import { queryListings, toggleSaveListing, marketplaceStates, marketplaceCities } from "@/services/marketplaceService";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { useHydrated } from "@tanstack/react-router";
-import { formatINR } from "@/utils/format";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/student/marketplace")({
@@ -71,12 +69,6 @@ function MarketplacePage() {
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  // Simulate a brief loading state so the skeleton/empty/error states are real UI.
-  const [loading, setLoading] = useState(true);
-  useMemo(() => {
-    setLoading(hydrated ? false : true);
-    return null;
-  }, [hydrated]);
 
   const result = useMemo(() => {
     if (!hydrated) return { items: [], total: 0, hasMore: false };
@@ -149,7 +141,7 @@ function MarketplacePage() {
       <Field label="College" htmlFor="f-college">
         <Select id="f-college" value={filters.collegeId} onChange={(e) => setFilter("collegeId", e.target.value)}>
           <option value="all">All colleges</option>
-          {COLLEGES.filter((c) => c.id !== "kakatiya" || true).map((c) => (
+          {COLLEGES.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
@@ -218,9 +210,12 @@ function MarketplacePage() {
         title="Campus Marketplace"
         description="Second-hand products from verified students across multiple colleges. Meet on campus, pay after inspection."
         action={
-          <Button onClick={() => window.location.assign("/student/sell")} className="hidden sm:inline-flex">
+          <Link
+            to="/student/sell"
+            className="gradient-primary inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-primary-foreground shadow-glow hover:opacity-90"
+          >
             + Sell an item
-          </Button>
+          </Link>
         }
       />
 
@@ -307,5 +302,3 @@ function MarketplacePage() {
     </div>
   );
 }
-
-export { formatINR };
