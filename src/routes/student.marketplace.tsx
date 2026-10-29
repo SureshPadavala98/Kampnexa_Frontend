@@ -69,11 +69,6 @@ function MarketplacePage() {
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  // Brief loading gate so the skeleton state is real UI; data is local mock data.
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    setLoading(!hydrated);
-  }, [hydrated]);
 
   const result = useMemo(() => {
     if (!hydrated) return { items: [], total: 0, hasMore: false };
