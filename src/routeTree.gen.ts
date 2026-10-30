@@ -16,9 +16,12 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as VerifyCollegeRouteImport } from './routes/verify-college'
 import { Route as StudentIndexRouteImport } from './routes/student.index'
+import { Route as StudentApplicationsRouteImport } from './routes/student.applications'
 import { Route as StudentDashboardRouteImport } from './routes/student.dashboard'
 import { Route as StudentMarketplaceRouteImport } from './routes/student.marketplace'
 import { Route as StudentOpportunitiesRouteImport } from './routes/student.opportunities'
+import { Route as StudentResumeRouteImport } from './routes/student.resume'
+import { Route as StudentSavedRouteImport } from './routes/student.saved'
 import { Route as StudentSellRouteImport } from './routes/student.sell'
 import { Route as StudentMarketplaceListingIdRouteImport } from './routes/student.marketplace.$listingId'
 import { Route as StudentOpportunitiesOpportunityIdRouteImport } from './routes/student.opportunities.$opportunityId'
@@ -58,6 +61,11 @@ const StudentIndexRoute = StudentIndexRouteImport.update({
   path: '/',
   getParentRoute: () => StudentRoute,
 } as any)
+const StudentApplicationsRoute = StudentApplicationsRouteImport.update({
+  id: '/applications',
+  path: '/applications',
+  getParentRoute: () => StudentRoute,
+} as any)
 const StudentDashboardRoute = StudentDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -71,6 +79,16 @@ const StudentMarketplaceRoute = StudentMarketplaceRouteImport.update({
 const StudentOpportunitiesRoute = StudentOpportunitiesRouteImport.update({
   id: '/opportunities',
   path: '/opportunities',
+  getParentRoute: () => StudentRoute,
+} as any)
+const StudentResumeRoute = StudentResumeRouteImport.update({
+  id: '/resume',
+  path: '/resume',
+  getParentRoute: () => StudentRoute,
+} as any)
+const StudentSavedRoute = StudentSavedRouteImport.update({
+  id: '/saved',
+  path: '/saved',
   getParentRoute: () => StudentRoute,
 } as any)
 const StudentSellRoute = StudentSellRouteImport.update({
@@ -98,9 +116,12 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/student': typeof StudentRouteWithChildren
   '/verify-college': typeof VerifyCollegeRoute
+  '/student/applications': typeof StudentApplicationsRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/student/marketplace': typeof StudentMarketplaceRouteWithChildren
   '/student/opportunities': typeof StudentOpportunitiesRouteWithChildren
+  '/student/resume': typeof StudentResumeRoute
+  '/student/saved': typeof StudentSavedRoute
   '/student/sell': typeof StudentSellRoute
   '/student/': typeof StudentIndexRoute
   '/student/marketplace/$listingId': typeof StudentMarketplaceListingIdRoute
@@ -112,9 +133,12 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/verify-college': typeof VerifyCollegeRoute
+  '/student/applications': typeof StudentApplicationsRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/student/marketplace': typeof StudentMarketplaceRouteWithChildren
   '/student/opportunities': typeof StudentOpportunitiesRouteWithChildren
+  '/student/resume': typeof StudentResumeRoute
+  '/student/saved': typeof StudentSavedRoute
   '/student/sell': typeof StudentSellRoute
   '/student': typeof StudentIndexRoute
   '/student/marketplace/$listingId': typeof StudentMarketplaceListingIdRoute
@@ -128,9 +152,12 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/student': typeof StudentRouteWithChildren
   '/verify-college': typeof VerifyCollegeRoute
+  '/student/applications': typeof StudentApplicationsRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/student/marketplace': typeof StudentMarketplaceRouteWithChildren
   '/student/opportunities': typeof StudentOpportunitiesRouteWithChildren
+  '/student/resume': typeof StudentResumeRoute
+  '/student/saved': typeof StudentSavedRoute
   '/student/sell': typeof StudentSellRoute
   '/student/': typeof StudentIndexRoute
   '/student/marketplace/$listingId': typeof StudentMarketplaceListingIdRoute
@@ -145,9 +172,12 @@ export interface FileRouteTypes {
     | '/signup'
     | '/student'
     | '/verify-college'
+    | '/student/applications'
     | '/student/dashboard'
     | '/student/marketplace'
     | '/student/opportunities'
+    | '/student/resume'
+    | '/student/saved'
     | '/student/sell'
     | '/student/'
     | '/student/marketplace/$listingId'
@@ -159,9 +189,12 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/verify-college'
+    | '/student/applications'
     | '/student/dashboard'
     | '/student/marketplace'
     | '/student/opportunities'
+    | '/student/resume'
+    | '/student/saved'
     | '/student/sell'
     | '/student'
     | '/student/marketplace/$listingId'
@@ -174,9 +207,12 @@ export interface FileRouteTypes {
     | '/signup'
     | '/student'
     | '/verify-college'
+    | '/student/applications'
     | '/student/dashboard'
     | '/student/marketplace'
     | '/student/opportunities'
+    | '/student/resume'
+    | '/student/saved'
     | '/student/sell'
     | '/student/'
     | '/student/marketplace/$listingId'
@@ -243,6 +279,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudentIndexRouteImport
       parentRoute: typeof StudentRoute
     }
+    '/student/applications': {
+      id: '/student/applications'
+      path: '/applications'
+      fullPath: '/student/applications'
+      preLoaderRoute: typeof StudentApplicationsRouteImport
+      parentRoute: typeof StudentRoute
+    }
     '/student/dashboard': {
       id: '/student/dashboard'
       path: '/dashboard'
@@ -262,6 +305,20 @@ declare module '@tanstack/react-router' {
       path: '/opportunities'
       fullPath: '/student/opportunities'
       preLoaderRoute: typeof StudentOpportunitiesRouteImport
+      parentRoute: typeof StudentRoute
+    }
+    '/student/resume': {
+      id: '/student/resume'
+      path: '/resume'
+      fullPath: '/student/resume'
+      preLoaderRoute: typeof StudentResumeRouteImport
+      parentRoute: typeof StudentRoute
+    }
+    '/student/saved': {
+      id: '/student/saved'
+      path: '/saved'
+      fullPath: '/student/saved'
+      preLoaderRoute: typeof StudentSavedRouteImport
       parentRoute: typeof StudentRoute
     }
     '/student/sell': {
@@ -312,17 +369,23 @@ const StudentOpportunitiesRouteWithChildren =
   StudentOpportunitiesRoute._addFileChildren(StudentOpportunitiesRouteChildren)
 
 interface StudentRouteChildren {
+  StudentApplicationsRoute: typeof StudentApplicationsRoute
   StudentDashboardRoute: typeof StudentDashboardRoute
   StudentMarketplaceRoute: typeof StudentMarketplaceRouteWithChildren
   StudentOpportunitiesRoute: typeof StudentOpportunitiesRouteWithChildren
+  StudentResumeRoute: typeof StudentResumeRoute
+  StudentSavedRoute: typeof StudentSavedRoute
   StudentSellRoute: typeof StudentSellRoute
   StudentIndexRoute: typeof StudentIndexRoute
 }
 
 const StudentRouteChildren: StudentRouteChildren = {
+  StudentApplicationsRoute: StudentApplicationsRoute,
   StudentDashboardRoute: StudentDashboardRoute,
   StudentMarketplaceRoute: StudentMarketplaceRouteWithChildren,
   StudentOpportunitiesRoute: StudentOpportunitiesRouteWithChildren,
+  StudentResumeRoute: StudentResumeRoute,
+  StudentSavedRoute: StudentSavedRoute,
   StudentSellRoute: StudentSellRoute,
   StudentIndexRoute: StudentIndexRoute,
 }
