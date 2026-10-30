@@ -18,8 +18,10 @@ import { Route as VerifyCollegeRouteImport } from './routes/verify-college'
 import { Route as StudentIndexRouteImport } from './routes/student.index'
 import { Route as StudentDashboardRouteImport } from './routes/student.dashboard'
 import { Route as StudentMarketplaceRouteImport } from './routes/student.marketplace'
+import { Route as StudentOpportunitiesRouteImport } from './routes/student.opportunities'
 import { Route as StudentSellRouteImport } from './routes/student.sell'
 import { Route as StudentMarketplaceListingIdRouteImport } from './routes/student.marketplace.$listingId'
+import { Route as StudentOpportunitiesOpportunityIdRouteImport } from './routes/student.opportunities.$opportunityId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -66,6 +68,11 @@ const StudentMarketplaceRoute = StudentMarketplaceRouteImport.update({
   path: '/marketplace',
   getParentRoute: () => StudentRoute,
 } as any)
+const StudentOpportunitiesRoute = StudentOpportunitiesRouteImport.update({
+  id: '/opportunities',
+  path: '/opportunities',
+  getParentRoute: () => StudentRoute,
+} as any)
 const StudentSellRoute = StudentSellRouteImport.update({
   id: '/sell',
   path: '/sell',
@@ -77,6 +84,12 @@ const StudentMarketplaceListingIdRoute =
     path: '/$listingId',
     getParentRoute: () => StudentMarketplaceRoute,
   } as any)
+const StudentOpportunitiesOpportunityIdRoute =
+  StudentOpportunitiesOpportunityIdRouteImport.update({
+    id: '/$opportunityId',
+    path: '/$opportunityId',
+    getParentRoute: () => StudentOpportunitiesRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -87,9 +100,11 @@ export interface FileRoutesByFullPath {
   '/verify-college': typeof VerifyCollegeRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/student/marketplace': typeof StudentMarketplaceRouteWithChildren
+  '/student/opportunities': typeof StudentOpportunitiesRouteWithChildren
   '/student/sell': typeof StudentSellRoute
   '/student/': typeof StudentIndexRoute
   '/student/marketplace/$listingId': typeof StudentMarketplaceListingIdRoute
+  '/student/opportunities/$opportunityId': typeof StudentOpportunitiesOpportunityIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -99,9 +114,11 @@ export interface FileRoutesByTo {
   '/verify-college': typeof VerifyCollegeRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/student/marketplace': typeof StudentMarketplaceRouteWithChildren
+  '/student/opportunities': typeof StudentOpportunitiesRouteWithChildren
   '/student/sell': typeof StudentSellRoute
   '/student': typeof StudentIndexRoute
   '/student/marketplace/$listingId': typeof StudentMarketplaceListingIdRoute
+  '/student/opportunities/$opportunityId': typeof StudentOpportunitiesOpportunityIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -113,9 +130,11 @@ export interface FileRoutesById {
   '/verify-college': typeof VerifyCollegeRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/student/marketplace': typeof StudentMarketplaceRouteWithChildren
+  '/student/opportunities': typeof StudentOpportunitiesRouteWithChildren
   '/student/sell': typeof StudentSellRoute
   '/student/': typeof StudentIndexRoute
   '/student/marketplace/$listingId': typeof StudentMarketplaceListingIdRoute
+  '/student/opportunities/$opportunityId': typeof StudentOpportunitiesOpportunityIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -128,9 +147,11 @@ export interface FileRouteTypes {
     | '/verify-college'
     | '/student/dashboard'
     | '/student/marketplace'
+    | '/student/opportunities'
     | '/student/sell'
     | '/student/'
     | '/student/marketplace/$listingId'
+    | '/student/opportunities/$opportunityId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -140,9 +161,11 @@ export interface FileRouteTypes {
     | '/verify-college'
     | '/student/dashboard'
     | '/student/marketplace'
+    | '/student/opportunities'
     | '/student/sell'
     | '/student'
     | '/student/marketplace/$listingId'
+    | '/student/opportunities/$opportunityId'
   id:
     | '__root__'
     | '/'
@@ -153,9 +176,11 @@ export interface FileRouteTypes {
     | '/verify-college'
     | '/student/dashboard'
     | '/student/marketplace'
+    | '/student/opportunities'
     | '/student/sell'
     | '/student/'
     | '/student/marketplace/$listingId'
+    | '/student/opportunities/$opportunityId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -232,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudentMarketplaceRouteImport
       parentRoute: typeof StudentRoute
     }
+    '/student/opportunities': {
+      id: '/student/opportunities'
+      path: '/opportunities'
+      fullPath: '/student/opportunities'
+      preLoaderRoute: typeof StudentOpportunitiesRouteImport
+      parentRoute: typeof StudentRoute
+    }
     '/student/sell': {
       id: '/student/sell'
       path: '/sell'
@@ -245,6 +277,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/student/marketplace/$listingId'
       preLoaderRoute: typeof StudentMarketplaceListingIdRouteImport
       parentRoute: typeof StudentMarketplaceRoute
+    }
+    '/student/opportunities/$opportunityId': {
+      id: '/student/opportunities/$opportunityId'
+      path: '/$opportunityId'
+      fullPath: '/student/opportunities/$opportunityId'
+      preLoaderRoute: typeof StudentOpportunitiesOpportunityIdRouteImport
+      parentRoute: typeof StudentOpportunitiesRoute
     }
   }
 }
@@ -260,9 +299,22 @@ const StudentMarketplaceRouteChildren: StudentMarketplaceRouteChildren = {
 const StudentMarketplaceRouteWithChildren =
   StudentMarketplaceRoute._addFileChildren(StudentMarketplaceRouteChildren)
 
+interface StudentOpportunitiesRouteChildren {
+  StudentOpportunitiesOpportunityIdRoute: typeof StudentOpportunitiesOpportunityIdRoute
+}
+
+const StudentOpportunitiesRouteChildren: StudentOpportunitiesRouteChildren = {
+  StudentOpportunitiesOpportunityIdRoute:
+    StudentOpportunitiesOpportunityIdRoute,
+}
+
+const StudentOpportunitiesRouteWithChildren =
+  StudentOpportunitiesRoute._addFileChildren(StudentOpportunitiesRouteChildren)
+
 interface StudentRouteChildren {
   StudentDashboardRoute: typeof StudentDashboardRoute
   StudentMarketplaceRoute: typeof StudentMarketplaceRouteWithChildren
+  StudentOpportunitiesRoute: typeof StudentOpportunitiesRouteWithChildren
   StudentSellRoute: typeof StudentSellRoute
   StudentIndexRoute: typeof StudentIndexRoute
 }
@@ -270,6 +322,7 @@ interface StudentRouteChildren {
 const StudentRouteChildren: StudentRouteChildren = {
   StudentDashboardRoute: StudentDashboardRoute,
   StudentMarketplaceRoute: StudentMarketplaceRouteWithChildren,
+  StudentOpportunitiesRoute: StudentOpportunitiesRouteWithChildren,
   StudentSellRoute: StudentSellRoute,
   StudentIndexRoute: StudentIndexRoute,
 }
