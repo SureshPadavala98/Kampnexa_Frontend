@@ -141,3 +141,62 @@ export function resetDemoState() {
   }
   listeners.forEach((l) => l());
 }
+
+export function sendMessage(conversationId: string, text: string) {
+  if (!text.trim()) return;
+  const now = new Date();
+  const timeStr = `${now.toISOString().slice(0, 10)} ${now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+  setState((prev) => ({
+    messages: prev.messages.map((c) =>
+      c.id === conversationId
+        ? {
+            ...c,
+            messages: [...c.messages, { from: "me", text: text.trim(), at: timeStr }],
+          }
+        : c,
+    ),
+  }));
+}
+
+export function getOrCreateConversation(withName: string, aboutListingId?: string): string {
+  const current = getState().messages;
+  const existing = current.find(
+    (c) => c.withName.toLowerCase() === withName.toLowerCase() || (aboutListingId && c.aboutListingId === aboutListingId),
+  );
+  if (existing) return existing.id;
+  const newId = `c-${Date.now()}`;
+  const now = new Date();
+  const timeStr = `${now.toISOString().slice(0, 10)} ${now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+  const newConv: Conversation = {
+    id: newId,
+    withName,
+    aboutListingId,
+    messages: [
+      {
+        from: "them",
+        text: `Hi! Thanks for checking out my listing. Let me know if you want to meet on campus!`,
+        at: timeStr,
+      },
+    ],
+  };
+  setState((prev) => ({ messages: [newConv, ...prev.messages] }));
+  return newId;
+}
+
+export function markNotificationAsRead(id: string) {
+  setState((prev) => ({
+    notifications: prev.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
+  }));
+}
+
+export function markAllNotificationsAsRead() {
+  setState((prev) => ({
+    notifications: prev.notifications.map((n) => ({ ...n, read: true })),
+  }));
+}
+
+export function deleteNotification(id: string) {
+  setState((prev) => ({
+    notifications: prev.notifications.filter((n) => n.id !== id),
+  }));
+}

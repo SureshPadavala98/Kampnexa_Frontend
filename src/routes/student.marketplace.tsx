@@ -77,7 +77,6 @@ function MarketplacePage() {
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-
   const result = useMemo(() => {
     if (!hydrated) return { items: [], total: 0, hasMore: false };
     return queryListings({
@@ -90,8 +89,8 @@ function MarketplacePage() {
       maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
       conditions: filters.conditions.length ? filters.conditions : undefined,
       sort: filters.sort,
-      page,
-      pageSize: PAGE_SIZE,
+      page: 1,
+      pageSize: page * PAGE_SIZE,
     });
   }, [filters, page, hydrated, state.myListings.length, state.savedListings.length]);
 

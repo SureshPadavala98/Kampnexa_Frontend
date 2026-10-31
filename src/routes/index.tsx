@@ -188,7 +188,7 @@ function LandingPage() {
         {/* Features */}
         <PageContainer className="py-16">
           <SectionHeading title="Everything a campus needs" className="justify-center text-center" />
-          <p className="mx -mt-2 mb-8 text-center text-sm text-muted-foreground">
+          <p className="-mt-2 mb-8 text-center text-sm text-muted-foreground">
             One platform for the things students actually need each semester.
           </p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

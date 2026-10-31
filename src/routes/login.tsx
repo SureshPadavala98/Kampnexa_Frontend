@@ -42,7 +42,7 @@ function LoginPage() {
       return;
     }
     setError("");
-    finish({ name: email.split("@")[0], email, method: "email" });
+    finish({ name: email.split("@")[0] ?? "Student", email, method: "email" });
   };
 
   const submitPhone = () => {

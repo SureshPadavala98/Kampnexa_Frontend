@@ -103,6 +103,7 @@ function SellPage() {
       collegeId: sel.collegeId,
       contactPreference: form.contactPreference,
       negotiable: form.negotiable,
+      images: imagePreview ? [imagePreview] : undefined,
     });
     setSubmitting(false);
     toast.success(`Listing “${listing.title}” created locally (${formatINR(price)}). Nothing was sent to a server in this prototype.`);

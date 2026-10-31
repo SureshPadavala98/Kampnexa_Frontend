@@ -1,7 +1,7 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Heart, Share2, Flag, MessageCircle, BadgeCheck, Clock3, MapPin, ShieldCheck, ArrowLeft, Wallet } from "lucide-react";
+import { Heart, Share2, Flag, MessageCircle, BadgeCheck, Clock3, MapPin, ShieldCheck, ArrowLeft } from "lucide-react";
 import { PageContainer } from "@/components/PageContainer";
 import { ListingImageTile } from "@/components/ListingImageTile";
 import { Button } from "@/components/ui/kampnexa-button";
@@ -12,6 +12,7 @@ import { collegeById, collegeShortName } from "@/data/colleges";
 import { categoryLabel, conditionLabel } from "@/data/types";
 import { displaySellerName, formatINR, formatDate, initialsOf, timeAgo } from "@/utils/format";
 import { listingById, toggleSaveListing, reportListing, getSimulatedSellerContact } from "@/services/marketplaceService";
+import { getOrCreateConversation } from "@/services/store";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +48,7 @@ function ListingDetailPage() {
   const { listingId } = Route.useParams();
   const listing = listingById(listingId)!;
   const state = useKampnexa();
+  const navigate = useNavigate();
   const [contactOpen, setContactOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
 
@@ -65,6 +67,17 @@ function ListingDetailPage() {
       toast.success("Link copied to clipboard.");
     } catch {
       toast.info("Sharing was cancelled.");
+    }
+  };
+
+  const handleContactAction = () => {
+    setContactOpen(false);
+    if (contact.preference === "in-app") {
+      getOrCreateConversation(listing.sellerName, listing.id);
+      toast.success("Opening chat with seller in Messages.");
+      navigate({ to: "/student/messages" });
+    } else {
+      toast.info("Seller contact preference shown above.");
     }
   };
 
@@ -150,7 +163,7 @@ function ListingDetailPage() {
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                   {displaySellerName(listing.sellerName)}
-                  <BadgeCheck className="h-4 w-4 text-success" aria-hidden title="College-verified student" />
+                  <span title="College-verified student"><BadgeCheck className="h-4 w-4 text-success" aria-hidden /></span>
                 </p>
                 <p className="text-xs text-muted-foreground">College-verified student · identity protected</p>
               </div>
@@ -197,11 +210,10 @@ function ListingDetailPage() {
             {contact.detail}
           </p>
           <DemoNote>
-            This is a simulated contact action. No message is sent and no real phone number or email is
-            revealed. With a backend, this step would create a chat or share verified contact details.
+            This is a simulated contact action. In-app messaging is maintained locally on this device.
           </DemoNote>
-          <Button className="w-full" onClick={() => { setContactOpen(false); toast.info("Demo: an in-app chat would open here."); }}>
-            I understand — continue
+          <Button className="w-full" onClick={handleContactAction}>
+            {contact.preference === "in-app" ? "Open chat in Messages" : "I understand — close"}
           </Button>
         </div>
       </Modal>
@@ -220,7 +232,6 @@ function ListingDetailPage() {
 
       <p className="flex items-center justify-center gap-2 pt-2 text-xs text-muted-foreground">
         <ShieldCheck className="h-4 w-4 text-success" aria-hidden />
-        <Wallet className="hidden" aria-hidden />
         Kampnexa never asks for payments on the platform — all transactions happen in person between students.
       </p>
     </PageContainer>

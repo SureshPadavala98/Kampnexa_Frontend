@@ -2,7 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { Mail, MapPin } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
-const FOOTER_LINKS: { label: string; to: string; hash?: string; mailto?: string }[] = [];
+export interface FooterLinkItem {
+  label: string;
+  to: string;
+  hash?: string;
+  mailto?: string;
+}
 
 export function PublicFooter() {
   return (
@@ -52,5 +57,3 @@ export function PublicFooter() {
     </footer>
   );
 }
-
-export type { FOOTER_LINKS };

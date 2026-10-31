@@ -31,6 +31,14 @@ export const Route = createFileRoute("/student/opportunities")({
   component: OpportunitiesRouteComponent,
 });
 
+function OpportunitiesRouteComponent() {
+  const childMatches = useChildMatches();
+  if (childMatches.length > 0) {
+    return <Outlet />;
+  }
+  return <OpportunitiesPage />;
+}
+
 const ALL_TYPES: (OpportunityType | "all")[] = ["all", ...OPPORTUNITY_TYPES.map((t) => t.value)];
 const WORK_MODES: { value: WorkMode; label: string }[] = [
   { value: "remote", label: "Remote" },

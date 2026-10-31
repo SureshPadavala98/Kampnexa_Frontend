@@ -93,6 +93,7 @@ export interface NewListingInput {
   collegeId: string;
   contactPreference: Listing["contactPreference"];
   negotiable: boolean;
+  images?: string[];
 }
 
 /**
@@ -117,6 +118,7 @@ export function createListing(input: NewListingInput): Listing {
     contactPreference: input.contactPreference,
     contactValue: "in-app chat (simulated)",
     negotiable: input.negotiable,
+    images: input.images && input.images.length > 0 ? input.images : undefined,
   };
   setState((prev) => ({ myListings: [listing, ...prev.myListings] }));
   return listing;

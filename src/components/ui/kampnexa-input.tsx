@@ -1,4 +1,5 @@
 import { forwardRef, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const baseField =
@@ -18,9 +19,12 @@ Textarea.displayName = "Textarea";
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
   ({ className, children, ...props }, ref) => (
-    <select ref={ref} className={cn(baseField, "h-10 appearance-none bg-[length:16px] pr-8", className)} {...props}>
-      {children}
-    </select>
+    <div className="relative w-full">
+      <select ref={ref} className={cn(baseField, "h-10 appearance-none pr-9 cursor-pointer", className)} {...props}>
+        {children}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+    </div>
   ),
 );
 Select.displayName = "Select";

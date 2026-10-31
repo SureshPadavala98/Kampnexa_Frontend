@@ -52,11 +52,15 @@ export function formatCompactINR(amount: number): string {
 /** Privacy helper: sellers are shown as first name + last initial only. */
 export function displaySellerName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0];
-  return `${parts[0]} ${parts[parts.length - 1][0]}.`;
+  if (parts.length <= 1) return parts[0] ?? "";
+  const first = parts[0] ?? "";
+  const last = parts[parts.length - 1] ?? "";
+  return last ? `${first} ${last[0]}.` : first;
 }
 
 export function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/);
-  return (parts[0]?.[0] ?? "?").toUpperCase() + (parts.length > 1 ? parts[parts.length - 1][0].toUpperCase() : "");
+  const first = parts[0]?.[0] ?? "?";
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
+  return (first + last).toUpperCase();
 }

@@ -5,7 +5,7 @@ import { FileText, Trash2, UploadCloud, SendHorizontal, RefreshCw, Lock } from "
 import { PageHeader } from "@/components/PageContainer";
 import { Button } from "@/components/ui/kampnexa-button";
 import { DemoNote } from "@/components/StatusBadges";
-import { Card } from "@/components/ui/kampnexa-badge";
+import { Badge, Card } from "@/components/ui/kampnexa-badge";
 import { validateResumeFile, saveResumeMetadata, removeResume, MAX_SIZE_KB, ACCEPTED_EXTENSIONS } from "@/services/resumeService";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { formatDateTime } from "@/utils/format";
@@ -65,7 +65,7 @@ function ResumePage() {
                     {resume.sizeKb} KB · added {formatDateTime(resume.uploadedAt)}
                   </p>
                 </div>
-                <Badge success-label="" tone="success" className="hidden">
+                <Badge tone="success">
                   Ready
                 </Badge>
               </div>
@@ -157,8 +157,4 @@ function ResumePage() {
       </div>
     </div>
   );
-}
-
-function Badge(_props: Record<string, unknown>) {
-  return null;
 }
