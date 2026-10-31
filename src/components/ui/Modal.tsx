@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { Button } from "./Button";
+import { Button } from "./kampnexa-button";
 import { cn } from "@/lib/utils";
 
 /** Accessible modal dialog rendered in a portal. */

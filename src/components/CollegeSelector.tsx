@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { COLLEGES, citiesForState, collegesForStateCity, statesOfIndia } from "@/data/colleges";
-import { Field, Select } from "@/components/ui/Input";
+import { Field, Select } from "@/components/ui/kampnexa-input";
 
 /** Cascading state → city → college selector backed by the mock directory. */
 export function CollegeSelector({

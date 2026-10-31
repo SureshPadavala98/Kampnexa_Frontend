@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useChildMatches, Outlet } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { SlidersHorizontal, X, BriefcaseBusiness } from "lucide-react";
 import { toast } from "sonner";
@@ -6,9 +6,9 @@ import { PageHeader } from "@/components/PageContainer";
 import { SearchBar } from "@/components/SearchBar";
 import { OpportunityCard } from "@/components/OpportunityCard";
 import { EmptyState } from "@/components/EmptyState";
-import { Button } from "@/components/ui/Button";
-import { Field, Input, Select } from "@/components/ui/Input";
-import { Tabs } from "@/components/ui/Tabs";
+import { Button } from "@/components/ui/kampnexa-button";
+import { Field, Input, Select } from "@/components/ui/kampnexa-input";
+import { Tabs } from "@/components/ui/kampnexa-tabs";
 import { OPPORTUNITY_TYPES, type OpportunityType, type WorkMode } from "@/data/types";
 import { queryOpportunities, toggleSaveOpportunity } from "@/services/opportunityService";
 import { useKampnexa } from "@/hooks/useKampnexa";
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/student/opportunities")({
       { property: "og:type", content: "website" },
     ],
   }),
-  component: OpportunitiesPage,
+  component: OpportunitiesRouteComponent,
 });
 
 const ALL_TYPES: (OpportunityType | "all")[] = ["all", ...OPPORTUNITY_TYPES.map((t) => t.value)];

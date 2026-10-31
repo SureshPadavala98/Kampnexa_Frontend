@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Clock3, CircleCheck, CircleX } from "lucide-react";
 import { AuthLayout, type FlowStep } from "@/components/layout/AuthLayout";
 import { CollegeSelector } from "@/components/CollegeSelector";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/components/ui/kampnexa-button";
 import { VerificationBadge } from "@/components/StatusBadges";
 import { collegeById } from "@/data/colleges";
 import { requestCollegeVerification, simulateVerificationDecision } from "@/services/authService";

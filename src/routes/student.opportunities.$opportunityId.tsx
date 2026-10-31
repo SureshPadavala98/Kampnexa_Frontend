@@ -13,8 +13,8 @@ import {
   Send,
 } from "lucide-react";
 import { PageContainer } from "@/components/PageContainer";
-import { Button } from "@/components/ui/Button";
-import { Badge, Card } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/kampnexa-button";
+import { Badge, Card } from "@/components/ui/kampnexa-badge";
 import { Modal } from "@/components/ui/Modal";
 import { opportunityTypeLabel } from "@/data/types";
 import { opportunityById, toggleSaveOpportunity, applyToOpportunity, hasApplied } from "@/services/opportunityService";
