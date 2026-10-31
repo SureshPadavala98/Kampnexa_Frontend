@@ -4,7 +4,7 @@ import type { Listing } from "@/data/types";
 import { categoryLabel, conditionLabel } from "@/data/types";
 import { collegeById, collegeShortName } from "@/data/colleges";
 import { formatINR, timeAgo } from "@/utils/format";
-import { Badge } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/kampnexa-badge";
 import { ListingImageTile } from "@/components/ListingImageTile";
 import { cn } from "@/lib/utils";
 

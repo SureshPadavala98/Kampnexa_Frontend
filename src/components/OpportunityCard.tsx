@@ -3,7 +3,7 @@ import { Heart, MapPin, Clock3, Wallet } from "lucide-react";
 import type { Opportunity } from "@/data/types";
 import { opportunityTypeLabel } from "@/data/types";
 import { formatCompactINR, formatDate, daysUntil } from "@/utils/format";
-import { Badge } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/kampnexa-badge";
 import { initialsOf } from "@/utils/format";
 import { cn } from "@/lib/utils";
 

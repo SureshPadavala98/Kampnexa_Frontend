@@ -3,8 +3,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Mail, Phone, Chrome } from "lucide-react";
 import { AuthLayout } from "@/components/layout/AuthLayout";
-import { Button } from "@/components/ui/Button";
-import { Field, Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/kampnexa-button";
+import { Field, Input } from "@/components/ui/kampnexa-input";
 import { DemoNote } from "@/components/StatusBadges";
 import { signInDemo } from "@/services/authService";
 

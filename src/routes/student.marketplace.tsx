@@ -1,14 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useChildMatches, Outlet } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal, X, Store } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageContainer";
 import { SearchBar } from "@/components/SearchBar";
 import { ListingCard } from "@/components/ListingCard";
 import { EmptyState } from "@/components/EmptyState";
-import { CardSkeletonGrid } from "@/components/ui/Skeleton";
-import { Button } from "@/components/ui/Button";
-import { Field, Input, Select } from "@/components/ui/Input";
+import { CardSkeletonGrid } from "@/components/ui/kampnexa-skeleton";
+import { Button } from "@/components/ui/kampnexa-button";
+import { Field, Input, Select } from "@/components/ui/kampnexa-input";
 import { SafetyNotice } from "@/components/StatusBadges";
 import { LISTING_CATEGORIES, CONDITIONS, type ListingCategory, type ProductCondition } from "@/data/types";
 import { COLLEGES } from "@/data/colleges";
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/student/marketplace")({
       { property: "og:type", content: "website" },
     ],
   }),
-  component: MarketplacePage,
+  component: MarketplaceRouteComponent,
 });
 
 type Sort = "newest" | "price-asc" | "price-desc";
@@ -61,6 +61,14 @@ const INITIAL: Filters = {
 };
 
 const PAGE_SIZE = 9;
+
+function MarketplaceRouteComponent() {
+  const childMatches = useChildMatches();
+  if (childMatches.length > 0) {
+    return <Outlet />;
+  }
+  return <MarketplacePage />;
+}
 
 function MarketplacePage() {
   const hydrated = useHydrated();

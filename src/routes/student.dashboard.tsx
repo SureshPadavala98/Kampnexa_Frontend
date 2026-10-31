@@ -16,7 +16,7 @@ import { PageHeader } from "@/components/PageContainer";
 import { ListingCard } from "@/components/ListingCard";
 import { OpportunityCard } from "@/components/OpportunityCard";
 import { VerificationBadge } from "@/components/StatusBadges";
-import { Card } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/kampnexa-badge";
 import { collegeById, collegeShortName } from "@/data/colleges";
 import { queryListings, toggleSaveListing } from "@/services/marketplaceService";
 import { queryOpportunities, toggleSaveOpportunity } from "@/services/opportunityService";

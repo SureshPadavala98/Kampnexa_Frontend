@@ -2,7 +2,7 @@ import { AlertTriangle, ShieldCheck } from "lucide-react";
 import type { ApplicationStatus } from "@/data/types";
 import { statusLabel } from "@/data/types";
 import type { VerificationStatus } from "@/services/store";
-import { Badge } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/kampnexa-badge";
 
 const APP_TONES: Record<ApplicationStatus, "primary" | "warning" | "success" | "danger" | "neutral"> = {
   applied: "primary",

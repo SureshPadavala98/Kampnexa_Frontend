@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Search } from "lucide-react";
-import { Input } from "@/components/ui/Input";
+import { Input } from "@/components/ui/kampnexa-input";
 import { cn } from "@/lib/utils";
 
 export function SearchBar({
