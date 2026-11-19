@@ -4,7 +4,10 @@ import { statusLabel } from "@/data/types";
 import type { VerificationStatus } from "@/services/store";
 import { Badge } from "@/components/ui/kampnexa-badge";
 
-const APP_TONES: Record<ApplicationStatus, "primary" | "warning" | "success" | "danger" | "neutral"> = {
+const APP_TONES: Record<
+  ApplicationStatus,
+  "primary" | "warning" | "success" | "danger" | "neutral"
+> = {
   applied: "primary",
   "under-review": "warning",
   interview: "warning",
@@ -23,7 +26,13 @@ export function VerificationBadge({ status }: { status: VerificationStatus | nul
   return <Badge tone="neutral">Not verified</Badge>;
 }
 
-export function SafetyNotice({ children, className }: { children?: React.ReactNode; className?: string }) {
+export function SafetyNotice({
+  children,
+  className,
+}: {
+  children?: React.ReactNode;
+  className?: string;
+}) {
   return (
     <div className={className ?? "rounded-2xl border border-border bg-secondary/60 p-4"}>
       <p className="flex items-start gap-2 text-xs text-secondary-foreground">
@@ -41,7 +50,10 @@ export function DemoNote({ children }: { children?: React.ReactNode }) {
   return (
     <p className="flex items-start gap-2 rounded-xl bg-warning/10 px-4 py-3 text-xs text-foreground">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
-      <span>{children ?? "Prototype mode: this action is simulated on your device. Nothing is sent to a real server."}</span>
+      <span>
+        {children ??
+          "Prototype mode: this action is simulated on your device. Nothing is sent to a real server."}
+      </span>
     </p>
   );
 }

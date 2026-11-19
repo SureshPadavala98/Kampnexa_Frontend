@@ -10,9 +10,19 @@ import { CardSkeletonGrid } from "@/components/ui/kampnexa-skeleton";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input, Select } from "@/components/ui/kampnexa-input";
 import { SafetyNotice } from "@/components/StatusBadges";
-import { LISTING_CATEGORIES, CONDITIONS, type ListingCategory, type ProductCondition } from "@/data/types";
+import {
+  LISTING_CATEGORIES,
+  CONDITIONS,
+  type ListingCategory,
+  type ProductCondition,
+} from "@/data/types";
 import { COLLEGES } from "@/data/colleges";
-import { queryListings, toggleSaveListing, marketplaceStates, marketplaceCities } from "@/services/marketplaceService";
+import {
+  queryListings,
+  toggleSaveListing,
+  marketplaceStates,
+  marketplaceCities,
+} from "@/services/marketplaceService";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { useHydrated } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
@@ -27,7 +37,10 @@ export const Route = createFileRoute("/student/marketplace")({
           "Browse second-hand books, laptops, cycles and hostel essentials from verified students across multiple colleges.",
       },
       { property: "og:title", content: "Campus Marketplace — Kampnexa" },
-      { property: "og:description", content: "Buy and sell second-hand products with students across Indian colleges." },
+      {
+        property: "og:description",
+        content: "Buy and sell second-hand products with students across Indian colleges.",
+      },
       { property: "og:type", content: "website" },
     ],
   }),
@@ -111,7 +124,9 @@ function MarketplacePage() {
   const toggleCondition = (c: ProductCondition) => {
     setFilters((f) => ({
       ...f,
-      conditions: f.conditions.includes(c) ? f.conditions.filter((x) => x !== c) : [...f.conditions, c],
+      conditions: f.conditions.includes(c)
+        ? f.conditions.filter((x) => x !== c)
+        : [...f.conditions, c],
     }));
     setPage(1);
   };
@@ -125,7 +140,9 @@ function MarketplacePage() {
             onClick={() => setFilter("category", "all")}
             className={cn(
               "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-              filters.category === "all" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-accent",
+              filters.category === "all"
+                ? "bg-primary text-primary-foreground"
+                : "bg-secondary text-secondary-foreground hover:bg-accent",
             )}
           >
             All
@@ -136,7 +153,9 @@ function MarketplacePage() {
               onClick={() => setFilter("category", c.value)}
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                filters.category === c.value ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-accent",
+                filters.category === c.value
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-secondary-foreground hover:bg-accent",
               )}
             >
               {c.label}
@@ -146,7 +165,11 @@ function MarketplacePage() {
       </div>
 
       <Field label="College" htmlFor="f-college">
-        <Select id="f-college" value={filters.collegeId} onChange={(e) => setFilter("collegeId", e.target.value)}>
+        <Select
+          id="f-college"
+          value={filters.collegeId}
+          onChange={(e) => setFilter("collegeId", e.target.value)}
+        >
           <option value="all">All colleges</option>
           {COLLEGES.map((c) => (
             <option key={c.id} value={c.id}>
@@ -158,18 +181,33 @@ function MarketplacePage() {
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="State" htmlFor="f-state">
-          <Select id="f-state" value={filters.state} onChange={(e) => { setFilter("state", e.target.value); setFilter("city", "all"); }}>
+          <Select
+            id="f-state"
+            value={filters.state}
+            onChange={(e) => {
+              setFilter("state", e.target.value);
+              setFilter("city", "all");
+            }}
+          >
             <option value="all">All states</option>
             {marketplaceStates().map((s) => (
-              <option key={s} value={s}>{s}</option>
+              <option key={s} value={s}>
+                {s}
+              </option>
             ))}
           </Select>
         </Field>
         <Field label="City" htmlFor="f-city">
-          <Select id="f-city" value={filters.city} onChange={(e) => setFilter("city", e.target.value)}>
+          <Select
+            id="f-city"
+            value={filters.city}
+            onChange={(e) => setFilter("city", e.target.value)}
+          >
             <option value="all">All cities</option>
             {marketplaceCities().map((c) => (
-              <option key={c} value={c}>{c}</option>
+              <option key={c} value={c}>
+                {c}
+              </option>
             ))}
           </Select>
         </Field>
@@ -177,10 +215,22 @@ function MarketplacePage() {
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Min price (₹)" htmlFor="f-min">
-          <Input id="f-min" inputMode="numeric" placeholder="0" value={filters.minPrice} onChange={(e) => setFilter("minPrice", e.target.value)} />
+          <Input
+            id="f-min"
+            inputMode="numeric"
+            placeholder="0"
+            value={filters.minPrice}
+            onChange={(e) => setFilter("minPrice", e.target.value)}
+          />
         </Field>
         <Field label="Max price (₹)" htmlFor="f-max">
-          <Input id="f-max" inputMode="numeric" placeholder="50000" value={filters.maxPrice} onChange={(e) => setFilter("maxPrice", e.target.value)} />
+          <Input
+            id="f-max"
+            inputMode="numeric"
+            placeholder="50000"
+            value={filters.maxPrice}
+            onChange={(e) => setFilter("maxPrice", e.target.value)}
+          />
         </Field>
       </div>
 
@@ -194,7 +244,9 @@ function MarketplacePage() {
               aria-pressed={filters.conditions.includes(c.value)}
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                filters.conditions.includes(c.value) ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-accent",
+                filters.conditions.includes(c.value)
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-secondary-foreground hover:bg-accent",
               )}
             >
               {c.label}
@@ -204,7 +256,14 @@ function MarketplacePage() {
       </div>
 
       {activeFilterCount > 0 ? (
-        <Button variant="ghost" size="sm" onClick={() => { setFilters(INITIAL); setPage(1); }}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setFilters(INITIAL);
+            setPage(1);
+          }}
+        >
           <X className="h-4 w-4" aria-hidden /> Clear all filters ({activeFilterCount})
         </Button>
       ) : null}
@@ -245,7 +304,11 @@ function MarketplacePage() {
             <option value="price-asc">Price: low to high</option>
             <option value="price-desc">Price: high to low</option>
           </Select>
-          <Button variant="outline" className="lg:hidden" onClick={() => setMobileFiltersOpen((o) => !o)}>
+          <Button
+            variant="outline"
+            className="lg:hidden"
+            onClick={() => setMobileFiltersOpen((o) => !o)}
+          >
             <SlidersHorizontal className="h-4 w-4" aria-hidden />
             Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
           </Button>
@@ -253,8 +316,13 @@ function MarketplacePage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-        <aside className={cn("lg:block", mobileFiltersOpen ? "block" : "hidden")} aria-label="Filters">
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-soft lg:sticky lg:top-6">{filterPanel}</div>
+        <aside
+          className={cn("lg:block", mobileFiltersOpen ? "block" : "hidden")}
+          aria-label="Filters"
+        >
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-soft lg:sticky lg:top-6">
+            {filterPanel}
+          </div>
         </aside>
 
         <div className="space-y-5">
@@ -276,7 +344,14 @@ function MarketplacePage() {
                   : "Nothing has been listed with these filters yet — check back soon."
               }
               actionLabel={activeFilterCount || filters.search ? "Clear filters" : undefined}
-              onAction={activeFilterCount || filters.search ? () => { setFilters(INITIAL); setPage(1); } : undefined}
+              onAction={
+                activeFilterCount || filters.search
+                  ? () => {
+                      setFilters(INITIAL);
+                      setPage(1);
+                    }
+                  : undefined
+              }
             />
           ) : (
             <>

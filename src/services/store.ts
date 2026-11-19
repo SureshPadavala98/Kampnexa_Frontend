@@ -122,7 +122,9 @@ function persist() {
   }
 }
 
-export function setState(patch: Partial<KampnexaState> | ((prev: KampnexaState) => Partial<KampnexaState>)) {
+export function setState(
+  patch: Partial<KampnexaState> | ((prev: KampnexaState) => Partial<KampnexaState>),
+) {
   ensureHydrated();
   const next = typeof patch === "function" ? patch(state) : patch;
   state = { ...state, ...next };
@@ -161,7 +163,9 @@ export function sendMessage(conversationId: string, text: string) {
 export function getOrCreateConversation(withName: string, aboutListingId?: string): string {
   const current = getState().messages;
   const existing = current.find(
-    (c) => c.withName.toLowerCase() === withName.toLowerCase() || (aboutListingId && c.aboutListingId === aboutListingId),
+    (c) =>
+      c.withName.toLowerCase() === withName.toLowerCase() ||
+      (aboutListingId && c.aboutListingId === aboutListingId),
   );
   if (existing) return existing.id;
   const newId = `c-${Date.now()}`;

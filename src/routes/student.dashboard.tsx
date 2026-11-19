@@ -30,9 +30,17 @@ export const Route = createFileRoute("/student/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — Kampnexa" },
-      { name: "description", content: "Your Kampnexa student dashboard: listings, opportunities, applications and activity." },
+      {
+        name: "description",
+        content:
+          "Your Kampnexa student dashboard: listings, opportunities, applications and activity.",
+      },
       { property: "og:title", content: "Dashboard — Kampnexa" },
-      { property: "og:description", content: "Your Kampnexa student dashboard: listings, opportunities, applications and activity." },
+      {
+        property: "og:description",
+        content:
+          "Your Kampnexa student dashboard: listings, opportunities, applications and activity.",
+      },
       { property: "og:type", content: "website" },
     ],
   }),
@@ -63,8 +71,14 @@ function DashboardPage() {
       text: `Application ${statusLabel(a.status)} — opportunity ${a.opportunityId}`,
       at: a.appliedAt,
     })),
-    ...state.myListings.map((l) => ({ icon: Store, text: `You listed “${l.title}”`, at: l.postedAt })),
-    ...state.savedListings.slice(0, 2).map((id) => ({ icon: Bookmark, text: `You saved a listing (${id})`, at: "2026-10-20" })),
+    ...state.myListings.map((l) => ({
+      icon: Store,
+      text: `You listed “${l.title}”`,
+      at: l.postedAt,
+    })),
+    ...state.savedListings
+      .slice(0, 2)
+      .map((id) => ({ icon: Bookmark, text: `You saved a listing (${id})`, at: "2026-10-20" })),
   ].slice(0, 5);
 
   return (
@@ -93,7 +107,9 @@ function DashboardPage() {
               {college ? collegeShortName(college.name) : "No college selected yet"}
             </p>
             <p className="text-xs text-muted-foreground">
-              {college ? `${college.city}, ${college.state}` : "Select your college to unlock campus features."}
+              {college
+                ? `${college.city}, ${college.state}`
+                : "Select your college to unlock campus features."}
               {state.profile ? ` · ${state.profile.course} · ${state.profile.year}` : ""}
             </p>
           </div>
@@ -101,7 +117,10 @@ function DashboardPage() {
         <div className="flex items-center gap-3">
           <VerificationBadge status={state.verification} />
           {state.verification !== "verified" ? (
-            <Link to="/verify-college" className="text-xs font-semibold text-primary hover:underline">
+            <Link
+              to="/verify-college"
+              className="text-xs font-semibold text-primary hover:underline"
+            >
               Verify now →
             </Link>
           ) : null}
@@ -109,7 +128,10 @@ function DashboardPage() {
       </Card>
 
       {/* Quick links */}
-      <nav aria-label="Quick links" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <nav
+        aria-label="Quick links"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+      >
         {QUICK_LINKS.map((q) => (
           <Link
             key={q.to}
@@ -126,7 +148,13 @@ function DashboardPage() {
 
       {/* Promo banner */}
       <div className="relative overflow-hidden rounded-3xl shadow-card">
-        <img src={campusBanner} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+        <img
+          src={campusBanner}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full object-cover"
+          loading="lazy"
+        />
         <div className="relative flex flex-wrap items-center justify-between gap-4 bg-foreground/25 p-6 sm:p-8">
           <div>
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-white/80">
@@ -152,7 +180,10 @@ function DashboardPage() {
       <section>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-semibold text-foreground">Recommended products</h2>
-          <Link to="/student/marketplace" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+          <Link
+            to="/student/marketplace"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+          >
             Browse marketplace <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
@@ -174,8 +205,13 @@ function DashboardPage() {
       {/* Recommended opportunities */}
       <section>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-foreground">Recommended internships &amp; jobs</h2>
-          <Link to="/student/opportunities" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+          <h2 className="text-xl font-semibold text-foreground">
+            Recommended internships &amp; jobs
+          </h2>
+          <Link
+            to="/student/opportunities"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+          >
             All opportunities <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
@@ -223,7 +259,10 @@ function DashboardPage() {
         <Card className="p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-foreground">Notifications</h2>
-            <Link to="/student/notifications" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+            <Link
+              to="/student/notifications"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+            >
               View all <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </div>
@@ -234,7 +273,10 @@ function DashboardPage() {
           ) : (
             <ul className="space-y-3">
               {unread.slice(0, 3).map((n) => (
-                <li key={n.id} className="flex items-start gap-3 rounded-xl bg-secondary/60 p-3 text-sm">
+                <li
+                  key={n.id}
+                  className="flex items-start gap-3 rounded-xl bg-secondary/60 p-3 text-sm"
+                >
                   <Bell className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
                   <div>
                     <p className="font-medium text-foreground">{n.title}</p>

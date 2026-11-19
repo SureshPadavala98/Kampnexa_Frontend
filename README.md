@@ -9,23 +9,28 @@ This project was built with React 19, TanStack Start, TanStack Router, and Tailw
 ## Getting Started
 
 ### Prerequisites
+
 - Node.js 18+ (tested with Node 20 / 22 / 24)
 - npm or bun
 
 ### Local Development
 
 1. **Install dependencies**:
+
    ```bash
    npm install
    ```
 
 2. **Start the development server**:
+
    ```bash
    npm run dev
    ```
+
    Open your browser at `http://localhost:3000`.
 
 3. **Run tests**:
+
    ```bash
    npm test
    ```
@@ -42,6 +47,7 @@ This project was built with React 19, TanStack Start, TanStack Router, and Tailw
 File-based routing is powered by TanStack Router:
 
 ### Public Routes
+
 - `/`: Landing page with hero illustration, featured marketplace items, popular opportunities, trust & safety rules, and platform benefits.
 - `/login`: Multi-option login flow (Google, college email, phone number) running in local demo mode.
 - `/signup`: Account creation flow leading to campus onboarding.
@@ -49,6 +55,7 @@ File-based routing is powered by TanStack Router:
 - `/complete-profile`: Academic course, year, graduation date, skills, and privacy preferences setup.
 
 ### Student Portal (`/student/*`)
+
 - `/student/dashboard`: Student command center with verification badge, quick shortcuts, spotlight banner, recommendations, and recent activity.
 - `/student/marketplace`: Filterable campus marketplace with category chips, condition filters, college picker, and cumulative pagination.
 - `/student/marketplace/$listingId`: Product detail page with photo gallery, seller masked verification, in-app chat launch, and reporting.

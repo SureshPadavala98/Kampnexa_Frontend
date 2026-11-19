@@ -12,9 +12,15 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Login — Kampnexa" },
-      { name: "description", content: "Log in to Kampnexa to buy, sell and grow on your campus. Demo prototype login." },
+      {
+        name: "description",
+        content: "Log in to Kampnexa to buy, sell and grow on your campus. Demo prototype login.",
+      },
       { property: "og:title", content: "Login — Kampnexa" },
-      { property: "og:description", content: "Log in to Kampnexa, your campus marketplace and careers platform." },
+      {
+        property: "og:description",
+        content: "Log in to Kampnexa, your campus marketplace and careers platform.",
+      },
       { property: "og:type", content: "website" },
     ],
   }),
@@ -30,7 +36,12 @@ function LoginPage() {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
 
-  const finish = (opts: { name: string; email: string; phone?: string; method: "google" | "email" | "phone" }) => {
+  const finish = (opts: {
+    name: string;
+    email: string;
+    phone?: string;
+    method: "google" | "email" | "phone";
+  }) => {
     signInDemo(opts);
     toast.success("Signed in to the demo session.");
     navigate({ to: "/student/dashboard" });
@@ -61,7 +72,10 @@ function LoginPage() {
       footer={
         <>
           New to Kampnexa?{" "}
-          <button onClick={() => navigate({ to: "/signup" })} className="font-semibold text-primary hover:underline">
+          <button
+            onClick={() => navigate({ to: "/signup" })}
+            className="font-semibold text-primary hover:underline"
+          >
             Create an account
           </button>
         </>
@@ -70,18 +84,39 @@ function LoginPage() {
       <div className="space-y-4">
         {mode === "choose" ? (
           <>
-            <Button variant="outline" size="lg" className="w-full justify-center" onClick={() => finish({ name: "Demo Student", email: "demo.student@kampnexa.in", method: "google" })}>
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full justify-center"
+              onClick={() =>
+                finish({
+                  name: "Demo Student",
+                  email: "demo.student@kampnexa.in",
+                  method: "google",
+                })
+              }
+            >
               <Chrome className="h-4 w-4" aria-hidden /> Continue with Google
             </Button>
-            <Button variant="outline" size="lg" className="w-full justify-center" onClick={() => setMode("email")}>
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full justify-center"
+              onClick={() => setMode("email")}
+            >
               <Mail className="h-4 w-4" aria-hidden /> Continue with college email
             </Button>
-            <Button variant="outline" size="lg" className="w-full justify-center" onClick={() => setMode("phone")}>
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full justify-center"
+              onClick={() => setMode("phone")}
+            >
               <Phone className="h-4 w-4" aria-hidden /> Continue with phone
             </Button>
             <DemoNote>
-              Prototype login: no passwords are used and nothing is sent to a server. Real authentication
-              must be handled by a secure backend.
+              Prototype login: no passwords are used and nothing is sent to a server. Real
+              authentication must be handled by a secure backend.
             </DemoNote>
           </>
         ) : null}
@@ -107,7 +142,11 @@ function LoginPage() {
             <Button type="submit" size="lg" className="w-full">
               Continue
             </Button>
-            <button type="button" onClick={() => setMode("choose")} className="text-sm text-muted-foreground hover:text-foreground">
+            <button
+              type="button"
+              onClick={() => setMode("choose")}
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
               ← Back to other options
             </button>
           </form>
@@ -121,7 +160,13 @@ function LoginPage() {
             }}
             className="space-y-4"
           >
-            <Field label="Mobile number" htmlFor="login-phone" error={error} hint="We never share your number publicly." required>
+            <Field
+              label="Mobile number"
+              htmlFor="login-phone"
+              error={error}
+              hint="We never share your number publicly."
+              required
+            >
               <Input
                 id="login-phone"
                 type="tel"
@@ -135,7 +180,11 @@ function LoginPage() {
             <Button type="submit" size="lg" className="w-full">
               Continue
             </Button>
-            <button type="button" onClick={() => setMode("choose")} className="text-sm text-muted-foreground hover:text-foreground">
+            <button
+              type="button"
+              onClick={() => setMode("choose")}
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
               ← Back to other options
             </button>
           </form>

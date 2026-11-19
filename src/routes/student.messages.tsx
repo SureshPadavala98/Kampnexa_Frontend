@@ -16,7 +16,10 @@ export const Route = createFileRoute("/student/messages")({
   head: () => ({
     meta: [
       { title: "Messages — Kampnexa" },
-      { name: "description", content: "Chat securely with student buyers and sellers on your campus." },
+      {
+        name: "description",
+        content: "Chat securely with student buyers and sellers on your campus.",
+      },
       { property: "og:title", content: "Messages — Kampnexa" },
       { property: "og:description", content: "Campus in-app messaging on Kampnexa." },
       { property: "og:type", content: "website" },
@@ -98,7 +101,9 @@ function MessagesPage() {
                   onClick={() => handleSelectConv(c.id)}
                   className={cn(
                     "flex w-full items-start gap-3 rounded-xl p-3 text-left transition-colors",
-                    isSelected ? "bg-primary/10 text-primary" : "hover:bg-secondary text-foreground",
+                    isSelected
+                      ? "bg-primary/10 text-primary"
+                      : "hover:bg-secondary text-foreground",
                   )}
                 >
                   <span className="gradient-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-primary-foreground">
@@ -107,7 +112,11 @@ function MessagesPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between">
                       <p className="truncate text-sm font-semibold text-foreground">{c.withName}</p>
-                      {lastMsg ? <span className="text-[10px] text-muted-foreground">{lastMsg.at.slice(-5)}</span> : null}
+                      {lastMsg ? (
+                        <span className="text-[10px] text-muted-foreground">
+                          {lastMsg.at.slice(-5)}
+                        </span>
+                      ) : null}
                     </div>
                     {convListing ? (
                       <p className="truncate text-xs font-medium text-primary">
@@ -155,7 +164,9 @@ function MessagesPage() {
                   </span>
                   <div>
                     <h3 className="text-sm font-semibold text-foreground">{activeConv.withName}</h3>
-                    <p className="text-[11px] text-muted-foreground">Verified student · on-campus meetup</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Verified student · on-campus meetup
+                    </p>
                   </div>
                 </div>
 

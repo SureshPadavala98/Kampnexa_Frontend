@@ -59,7 +59,7 @@ export const LISTINGS: Listing[] = [
   },
   {
     id: "l-hero-cycle",
-    title: "Hero Sprint SCT 27.5\" mountain cycle",
+    title: 'Hero Sprint SCT 27.5" mountain cycle',
     category: "cycles",
     price: 6200,
     condition: "good",

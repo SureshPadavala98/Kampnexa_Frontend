@@ -26,7 +26,9 @@ export function Modal({
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    const first = ref.current?.querySelector<HTMLElement>("button, [href], input, select, textarea");
+    const first = ref.current?.querySelector<HTMLElement>(
+      "button, [href], input, select, textarea",
+    );
     first?.focus();
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);

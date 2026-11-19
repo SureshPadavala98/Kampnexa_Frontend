@@ -32,20 +32,56 @@ export function PublicFooter() {
         <nav aria-label="Platform links">
           <h3 className="text-sm font-semibold text-foreground">Platform</h3>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-            <li><Link to="/" className="hover:text-primary">Home</Link></li>
-            <li><Link to="/student/marketplace" className="hover:text-primary">Campus Marketplace</Link></li>
-            <li><Link to="/student/opportunities" className="hover:text-primary">Opportunities</Link></li>
-            <li><Link to="/signup" className="hover:text-primary">Get Started Free</Link></li>
+            <li>
+              <Link to="/" className="hover:text-primary">
+                Home
+              </Link>
+            </li>
+            <li>
+              <Link to="/student/marketplace" className="hover:text-primary">
+                Campus Marketplace
+              </Link>
+            </li>
+            <li>
+              <Link to="/student/opportunities" className="hover:text-primary">
+                Opportunities
+              </Link>
+            </li>
+            <li>
+              <Link to="/signup" className="hover:text-primary">
+                Get Started Free
+              </Link>
+            </li>
           </ul>
         </nav>
         <nav aria-label="Company links">
           <h3 className="text-sm font-semibold text-foreground">Company</h3>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-            <li><Link to="/" hash="about" className="hover:text-primary">About</Link></li>
-            <li><Link to="/" hash="how-it-works" className="hover:text-primary">How it works</Link></li>
-            <li><Link to="/" hash="trust" className="hover:text-primary">Trust &amp; Safety</Link></li>
-            <li><a href="mailto:support@kampnexa.in" className="hover:text-primary">Help &amp; Contact</a></li>
-            <li><Link to="/" hash="trust" className="hover:text-primary">Terms &amp; Privacy</Link></li>
+            <li>
+              <Link to="/" hash="about" className="hover:text-primary">
+                About
+              </Link>
+            </li>
+            <li>
+              <Link to="/" hash="how-it-works" className="hover:text-primary">
+                How it works
+              </Link>
+            </li>
+            <li>
+              <Link to="/" hash="trust" className="hover:text-primary">
+                Trust &amp; Safety
+              </Link>
+            </li>
+            <li>
+              <a href="mailto:support@kampnexa.in" className="hover:text-primary">
+                Help &amp; Contact
+              </a>
+            </li>
+            <li>
+              <Link to="/" hash="trust" className="hover:text-primary">
+                Terms &amp; Privacy
+              </Link>
+            </li>
           </ul>
         </nav>
       </div>

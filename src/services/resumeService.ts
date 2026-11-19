@@ -7,7 +7,11 @@ import { setState, getState } from "./store";
  * validate/select functions are shaped to move to a real upload API later.
  */
 
-export const ACCEPTED_TYPES = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+export const ACCEPTED_TYPES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+];
 export const ACCEPTED_EXTENSIONS = [".pdf", ".doc", ".docx"];
 export const MAX_SIZE_KB = 5 * 1024; // 5 MB
 

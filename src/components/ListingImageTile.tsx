@@ -1,4 +1,14 @@
-import { BookOpen, Laptop, Shirt, BedDouble, Trophy, Bike, FlaskConical, Package, type LucideIcon } from "lucide-react";
+import {
+  BookOpen,
+  Laptop,
+  Shirt,
+  BedDouble,
+  Trophy,
+  Bike,
+  FlaskConical,
+  Package,
+  type LucideIcon,
+} from "lucide-react";
 import type { ListingCategory } from "@/data/types";
 import { cn } from "@/lib/utils";
 

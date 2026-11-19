@@ -21,10 +21,14 @@ export const Route = createFileRoute("/student/opportunities")({
       { title: "Opportunities — Kampnexa" },
       {
         name: "description",
-        content: "Internships, fresher jobs, part-time work, hackathons, scholarships and campus ambassador programmes for Indian students.",
+        content:
+          "Internships, fresher jobs, part-time work, hackathons, scholarships and campus ambassador programmes for Indian students.",
       },
       { property: "og:title", content: "Opportunities — Kampnexa" },
-      { property: "og:description", content: "Internships, jobs, hackathons and scholarships curated for students." },
+      {
+        property: "og:description",
+        content: "Internships, jobs, hackathons and scholarships curated for students.",
+      },
       { property: "og:type", content: "website" },
     ],
   }),
@@ -55,7 +59,14 @@ interface Filters {
   sort: "newest" | "newest-deadline";
 }
 
-const INITIAL: Filters = { search: "", types: ["all"], workModes: [], location: "", verifiedOnly: false, sort: "newest" };
+const INITIAL: Filters = {
+  search: "",
+  types: ["all"],
+  workModes: [],
+  location: "",
+  verifiedOnly: false,
+  sort: "newest",
+};
 
 function OpportunitiesPage() {
   const hydrated = useHydrated();
@@ -81,12 +92,17 @@ function OpportunitiesPage() {
     (filters.location ? 1 : 0) +
     (filters.verifiedOnly ? 1 : 0);
 
-  const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => setFilters((f) => ({ ...f, [key]: value }));
+  const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
+    setFilters((f) => ({ ...f, [key]: value }));
 
   const toggleType = (t: OpportunityType) =>
     setFilters((f) => {
       const hasAll = f.types.includes("all");
-      const next = hasAll ? [t] : f.types.includes(t) ? f.types.filter((x) => x !== t) : [...f.types, t];
+      const next = hasAll
+        ? [t]
+        : f.types.includes(t)
+          ? f.types.filter((x) => x !== t)
+          : [...f.types, t];
       return { ...f, types: next.length ? (next as (OpportunityType | "all")[]) : ["all"] };
     });
 
@@ -99,7 +115,9 @@ function OpportunitiesPage() {
             onClick={() => setFilter("types", ["all"])}
             className={cn(
               "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-              filters.types.includes("all") ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-accent",
+              filters.types.includes("all")
+                ? "bg-primary text-primary-foreground"
+                : "bg-secondary text-secondary-foreground hover:bg-accent",
             )}
           >
             All
@@ -111,7 +129,9 @@ function OpportunitiesPage() {
               aria-pressed={filters.types.includes(t.value)}
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                filters.types.includes(t.value) ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-accent",
+                filters.types.includes(t.value)
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-secondary-foreground hover:bg-accent",
               )}
             >
               {t.label}
@@ -129,13 +149,17 @@ function OpportunitiesPage() {
               onClick={() =>
                 setFilters((f) => ({
                   ...f,
-                  workModes: f.workModes.includes(m.value) ? f.workModes.filter((x) => x !== m.value) : [...f.workModes, m.value],
+                  workModes: f.workModes.includes(m.value)
+                    ? f.workModes.filter((x) => x !== m.value)
+                    : [...f.workModes, m.value],
                 }))
               }
               aria-pressed={filters.workModes.includes(m.value)}
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                filters.workModes.includes(m.value) ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-accent",
+                filters.workModes.includes(m.value)
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-secondary-foreground hover:bg-accent",
               )}
             >
               {m.label}
@@ -144,8 +168,17 @@ function OpportunitiesPage() {
         </div>
       </div>
 
-      <Field label="Location" htmlFor="o-location" hint="City name, or leave blank to include remote roles.">
-        <Input id="o-location" value={filters.location} onChange={(e) => setFilter("location", e.target.value)} placeholder="e.g. Hyderabad" />
+      <Field
+        label="Location"
+        htmlFor="o-location"
+        hint="City name, or leave blank to include remote roles."
+      >
+        <Input
+          id="o-location"
+          value={filters.location}
+          onChange={(e) => setFilter("location", e.target.value)}
+          placeholder="e.g. Hyderabad"
+        />
       </Field>
 
       <label className="flex items-center gap-2 text-sm text-foreground">
@@ -191,11 +224,20 @@ function OpportunitiesPage() {
           onChange={(v) => setFilter("search", v)}
         />
         <div className="flex items-center gap-2">
-          <Select aria-label="Sort opportunities" value={filters.sort} onChange={(e) => setFilter("sort", e.target.value as Filters["sort"])} className="w-52">
+          <Select
+            aria-label="Sort opportunities"
+            value={filters.sort}
+            onChange={(e) => setFilter("sort", e.target.value as Filters["sort"])}
+            className="w-52"
+          >
             <option value="newest">Newest first</option>
             <option value="newest-deadline">Deadline soonest</option>
           </Select>
-          <Button variant="outline" className="lg:hidden" onClick={() => setMobileFiltersOpen((o) => !o)}>
+          <Button
+            variant="outline"
+            className="lg:hidden"
+            onClick={() => setMobileFiltersOpen((o) => !o)}
+          >
             <SlidersHorizontal className="h-4 w-4" aria-hidden />
             Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
           </Button>
@@ -203,13 +245,20 @@ function OpportunitiesPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-        <aside className={cn("lg:block", mobileFiltersOpen ? "block" : "hidden")} aria-label="Opportunity filters">
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-soft lg:sticky lg:top-6">{filterPanel}</div>
+        <aside
+          className={cn("lg:block", mobileFiltersOpen ? "block" : "hidden")}
+          aria-label="Opportunity filters"
+        >
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-soft lg:sticky lg:top-6">
+            {filterPanel}
+          </div>
         </aside>
 
         <div className="space-y-5">
           <p className="text-sm text-muted-foreground">
-            {hydrated ? `${results.length} opportunit${results.length === 1 ? "y" : "ies"} found` : "Loading opportunities…"}
+            {hydrated
+              ? `${results.length} opportunit${results.length === 1 ? "y" : "ies"} found`
+              : "Loading opportunities…"}
           </p>
           {!hydrated ? (
             <div className="grid gap-4 lg:grid-cols-2">

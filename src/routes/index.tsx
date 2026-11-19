@@ -142,11 +142,13 @@ function LandingPage() {
               <h1 className="mt-4 text-4xl font-bold leading-tight text-foreground sm:text-5xl">
                 Buy. Sell. <span className="text-gradient-primary">Grow.</span>
               </h1>
-              <p className="mt-2 font-display text-lg font-semibold text-primary">Your Campus. Your Next Move.</p>
+              <p className="mt-2 font-display text-lg font-semibold text-primary">
+                Your Campus. Your Next Move.
+              </p>
               <p className="mt-4 max-w-lg text-base text-muted-foreground">
-                Kampnexa is where Indian college students buy and sell second-hand products on their own
-                campus — and find internships, fresher jobs, hackathons and scholarships across multiple
-                colleges. Safe, verified and completely free.
+                Kampnexa is where Indian college students buy and sell second-hand products on their
+                own campus — and find internships, fresher jobs, hackathons and scholarships across
+                multiple colleges. Safe, verified and completely free.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
@@ -168,7 +170,10 @@ function LandingPage() {
                   ["₹0", "Fees for students"],
                   ["100%", "On-campus meetups"],
                 ].map(([value, label]) => (
-                  <div key={label} className="rounded-2xl border border-border bg-card p-3 shadow-soft">
+                  <div
+                    key={label}
+                    className="rounded-2xl border border-border bg-card p-3 shadow-soft"
+                  >
                     <dt className="font-display text-xl font-bold text-primary">{value}</dt>
                     <dd className="mt-0.5 text-[11px] text-muted-foreground">{label}</dd>
                   </div>
@@ -187,13 +192,19 @@ function LandingPage() {
 
         {/* Features */}
         <PageContainer className="py-16">
-          <SectionHeading title="Everything a campus needs" className="justify-center text-center" />
+          <SectionHeading
+            title="Everything a campus needs"
+            className="justify-center text-center"
+          />
           <p className="-mt-2 mb-8 text-center text-sm text-muted-foreground">
             One platform for the things students actually need each semester.
           </p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f) => (
-              <div key={f.title} className="rounded-2xl border border-border bg-card p-6 shadow-soft">
+              <div
+                key={f.title}
+                className="rounded-2xl border border-border bg-card p-6 shadow-soft"
+              >
                 <span className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <f.icon className="h-5 w-5" aria-hidden />
                 </span>
@@ -210,7 +221,10 @@ function LandingPage() {
             <SectionHeading
               title="Featured on campus marketplaces"
               action={
-                <Link to="/student/marketplace" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+                <Link
+                  to="/student/marketplace"
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+                >
                   View all <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               }
@@ -233,7 +247,10 @@ function LandingPage() {
           <SectionHeading
             title="Popular internships & jobs"
             action={
-              <Link to="/student/opportunities" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+              <Link
+                to="/student/opportunities"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+              >
                 View all <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             }
@@ -256,7 +273,10 @@ function LandingPage() {
             <SectionHeading title="How Kampnexa works" className="justify-center text-center" />
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {STEPS.map((step, i) => (
-                <div key={step.title} className="relative rounded-2xl border border-border bg-card p-6 shadow-soft">
+                <div
+                  key={step.title}
+                  className="relative rounded-2xl border border-border bg-card p-6 shadow-soft"
+                >
                   <span className="gradient-primary absolute -top-3 left-6 flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-primary-foreground">
                     {i + 1}
                   </span>
@@ -279,13 +299,15 @@ function LandingPage() {
                 Built by students who know the struggle
               </h2>
               <p className="mt-3 text-sm text-muted-foreground">
-                Every semester, graduating students sell good laptops, cycles and books for a fraction of
-                their value — while freshers overpay for the same things new. And every summer, thousands
-                of good internships go unfilled because they never reach the right campus.
+                Every semester, graduating students sell good laptops, cycles and books for a
+                fraction of their value — while freshers overpay for the same things new. And every
+                summer, thousands of good internships go unfilled because they never reach the right
+                campus.
               </p>
               <p className="mt-3 text-sm text-muted-foreground">
-                Kampnexa connects colleges across Andhra Pradesh, Telangana and beyond into one trusted
-                network: verified students, on-campus handovers, and opportunities curated for student life.
+                Kampnexa connects colleges across Andhra Pradesh, Telangana and beyond into one
+                trusted network: verified students, on-campus handovers, and opportunities curated
+                for student life.
               </p>
               <ul className="mt-6 space-y-3">
                 {[
@@ -294,7 +316,10 @@ function LandingPage() {
                   "One profile, one resume, every application tracked",
                 ].map((point) => (
                   <li key={point} className="flex items-start gap-2 text-sm text-foreground">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-bold text-success" aria-hidden>
+                    <span
+                      className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-bold text-success"
+                      aria-hidden
+                    >
                       ✓
                     </span>
                     {point}
@@ -304,12 +329,31 @@ function LandingPage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {[
-                { icon: Handshake, title: "On-campus handovers", text: "Meet inside your own college — no couriers, no shipping risk." },
-                { icon: Eye, title: "Transparent listings", text: "Real photos, real condition labels, real college names." },
-                { icon: Lock, title: "Privacy first", text: "Sellers stay anonymous until they choose to share contact details." },
-                { icon: Flag, title: "Report in one tap", text: "Every listing can be flagged for review by moderators." },
+                {
+                  icon: Handshake,
+                  title: "On-campus handovers",
+                  text: "Meet inside your own college — no couriers, no shipping risk.",
+                },
+                {
+                  icon: Eye,
+                  title: "Transparent listings",
+                  text: "Real photos, real condition labels, real college names.",
+                },
+                {
+                  icon: Lock,
+                  title: "Privacy first",
+                  text: "Sellers stay anonymous until they choose to share contact details.",
+                },
+                {
+                  icon: Flag,
+                  title: "Report in one tap",
+                  text: "Every listing can be flagged for review by moderators.",
+                },
               ].map((card) => (
-                <div key={card.title} className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+                <div
+                  key={card.title}
+                  className="rounded-2xl border border-border bg-card p-5 shadow-soft"
+                >
                   <card.icon className="mb-3 h-5 w-5 text-primary" aria-hidden />
                   <h3 className="text-sm font-semibold text-foreground">{card.title}</h3>
                   <p className="mt-1 text-xs text-muted-foreground">{card.text}</p>
@@ -326,11 +370,13 @@ function LandingPage() {
               <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-success/15 text-success">
                 <ShieldCheck className="h-6 w-6" aria-hidden />
               </span>
-              <h2 className="text-2xl font-bold text-foreground sm:text-3xl">Trust &amp; safety, by design</h2>
+              <h2 className="text-2xl font-bold text-foreground sm:text-3xl">
+                Trust &amp; safety, by design
+              </h2>
               <p className="mt-3 text-sm text-muted-foreground">
-                Trading and hiring with strangers online is risky. Kampnexa reduces that risk at every step —
-                college verification for students, verified-employer badges, masked seller identities, and
-                clear safety rules for every meetup.
+                Trading and hiring with strangers online is risky. Kampnexa reduces that risk at
+                every step — college verification for students, verified-employer badges, masked
+                seller identities, and clear safety rules for every meetup.
               </p>
             </div>
             <div className="mt-10 grid gap-4 md:grid-cols-3">
@@ -339,7 +385,10 @@ function LandingPage() {
                 "Inspect items and test electronics before paying — never pay in advance for handovers.",
                 "Never share OTPs, card PINs or bank details. Report anything suspicious in one tap.",
               ].map((rule) => (
-                <div key={rule} className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground shadow-soft">
+                <div
+                  key={rule}
+                  className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground shadow-soft"
+                >
                   {rule}
                 </div>
               ))}
@@ -350,7 +399,9 @@ function LandingPage() {
         {/* Final CTA */}
         <PageContainer className="py-16">
           <div className="gradient-primary rounded-3xl px-6 py-14 text-center shadow-glow sm:px-12">
-            <h2 className="text-2xl font-bold text-primary-foreground sm:text-3xl">Your campus. Your next move.</h2>
+            <h2 className="text-2xl font-bold text-primary-foreground sm:text-3xl">
+              Your campus. Your next move.
+            </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm text-primary-foreground/85">
               Join Kampnexa free, verify your college and start trading and applying today.
             </p>

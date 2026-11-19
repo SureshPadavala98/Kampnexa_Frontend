@@ -33,18 +33,22 @@ export function queryOpportunities(query: OpportunityQuery = {}): Opportunity[] 
     );
   }
   if (types && types.length > 0) items = items.filter((o) => types.includes(o.type));
-  if (workModes && workModes.length > 0) items = items.filter((o) => workModes.includes(o.workMode));
+  if (workModes && workModes.length > 0)
+    items = items.filter((o) => workModes.includes(o.workMode));
   if (location) {
     const q = location.toLowerCase();
     items = items.filter((o) => o.location.toLowerCase().includes(q) || o.workMode === "remote");
   }
   if (skills && skills.length > 0) {
-    items = items.filter((o) => skills.some((s) => o.skills.some((os) => os.toLowerCase().includes(s.toLowerCase()))));
+    items = items.filter((o) =>
+      skills.some((s) => o.skills.some((os) => os.toLowerCase().includes(s.toLowerCase()))),
+    );
   }
   if (verifiedOnly) items = items.filter((o) => o.verifiedEmployer);
 
   return items.sort((a, b) => {
-    if (sort === "newest-deadline") return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
+    if (sort === "newest-deadline")
+      return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
     return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
   });
 }
@@ -75,7 +79,10 @@ export function hasApplied(opportunityId: string): boolean {
  * Simulates applying: records the application locally with status "applied".
  * Nothing is sent to any employer in this prototype.
  */
-export function applyToOpportunity(opportunityId: string, resumeName: string | null): ApplicationRecord {
+export function applyToOpportunity(
+  opportunityId: string,
+  resumeName: string | null,
+): ApplicationRecord {
   const application: ApplicationRecord = {
     id: `a-${Date.now()}`,
     opportunityId,

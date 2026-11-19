@@ -1,4 +1,10 @@
-import { setState, resetDemoState, type DemoUser, type StudentProfile, type VerificationStatus } from "./store";
+import {
+  setState,
+  resetDemoState,
+  type DemoUser,
+  type StudentProfile,
+  type VerificationStatus,
+} from "./store";
 
 /**
  * Mock authentication service. Nothing here talks to a server: signing in
@@ -6,7 +12,12 @@ import { setState, resetDemoState, type DemoUser, type StudentProfile, type Veri
  * A real backend must own authentication, sessions and verification.
  */
 
-export function signInDemo(partial: { name: string; email: string; phone?: string; method: DemoUser["method"] }): DemoUser {
+export function signInDemo(partial: {
+  name: string;
+  email: string;
+  phone?: string;
+  method: DemoUser["method"];
+}): DemoUser {
   const user: DemoUser = {
     name: partial.name || partial.email.split("@")[0] || "Student",
     email: partial.email,

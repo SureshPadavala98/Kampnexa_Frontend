@@ -14,9 +14,15 @@ export const Route = createFileRoute("/verify-college")({
   head: () => ({
     meta: [
       { title: "Verify your college — Kampnexa" },
-      { name: "description", content: "Select your college and verify your student affiliation on Kampnexa." },
+      {
+        name: "description",
+        content: "Select your college and verify your student affiliation on Kampnexa.",
+      },
       { property: "og:title", content: "Verify your college — Kampnexa" },
-      { property: "og:description", content: "Select your college and verify your student affiliation on Kampnexa." },
+      {
+        property: "og:description",
+        content: "Select your college and verify your student affiliation on Kampnexa.",
+      },
       { property: "og:type", content: "website" },
     ],
   }),
@@ -31,7 +37,12 @@ function VerifyCollegePage() {
 
   const steps: FlowStep[] = [
     { key: "account", label: "Account", done: true, current: false },
-    { key: "verify", label: "Verify college", done: state.verification === "verified", current: state.verification !== "verified" },
+    {
+      key: "verify",
+      label: "Verify college",
+      done: state.verification === "verified",
+      current: state.verification !== "verified",
+    },
     { key: "profile", label: "Profile", done: false, current: false },
   ];
 
@@ -64,7 +75,9 @@ function VerifyCollegePage() {
               if (outcome === "verified") {
                 toast.success("Demo verification passed. Complete your profile next.");
               } else {
-                toast.error("Demo verification rejected — in production you would get an email with next steps.");
+                toast.error(
+                  "Demo verification rejected — in production you would get an email with next steps.",
+                );
               }
             }}
             onContinue={() => navigate({ to: "/complete-profile" })}
@@ -74,7 +87,9 @@ function VerifyCollegePage() {
             <p className="flex items-center gap-2 font-medium text-foreground">
               <CircleCheck className="h-5 w-5 text-success" aria-hidden /> Your college is verified.
             </p>
-            <p className="mt-1 text-muted-foreground">You're ready to complete your student profile.</p>
+            <p className="mt-1 text-muted-foreground">
+              You're ready to complete your student profile.
+            </p>
             <Button className="mt-4 w-full" onClick={() => navigate({ to: "/complete-profile" })}>
               Complete profile →
             </Button>
@@ -82,13 +97,18 @@ function VerifyCollegePage() {
         ) : state.verification === "rejected" ? (
           <div className="rounded-xl border border-border bg-destructive/10 p-4 text-sm">
             <p className="flex items-center gap-2 font-medium text-foreground">
-              <CircleX className="h-5 w-5 text-destructive" aria-hidden /> Verification was rejected.
+              <CircleX className="h-5 w-5 text-destructive" aria-hidden /> Verification was
+              rejected.
             </p>
             <p className="mt-1 text-muted-foreground">
-              In production you would receive the reason and be able to re-submit proof. This is a demo —
-              you can select your college again to restart the flow.
+              In production you would receive the reason and be able to re-submit proof. This is a
+              demo — you can select your college again to restart the flow.
             </p>
-            <Button variant="outline" className="mt-4 w-full" onClick={() => navigate({ to: "/signup" })}>
+            <Button
+              variant="outline"
+              className="mt-4 w-full"
+              onClick={() => navigate({ to: "/signup" })}
+            >
               Restart signup
             </Button>
           </div>
@@ -103,8 +123,8 @@ function VerifyCollegePage() {
             />
             {college ? (
               <p className="rounded-xl bg-secondary px-4 py-3 text-xs text-secondary-foreground">
-                Selected: <strong>{college.name}</strong>, {college.city}, {college.state}. Selecting a
-                college does not verify you — a verification check must still pass.
+                Selected: <strong>{college.name}</strong>, {college.city}, {college.state}.
+                Selecting a college does not verify you — a verification check must still pass.
               </p>
             ) : null}
             <Button className="w-full" onClick={submit}>
@@ -112,7 +132,9 @@ function VerifyCollegePage() {
             </Button>
           </>
         )}
-        {state.verification === "pending" ? null : state.verification ? <VerificationBadge status={state.verification} /> : null}
+        {state.verification === "pending" ? null : state.verification ? (
+          <VerificationBadge status={state.verification} />
+        ) : null}
       </div>
     </AuthLayout>
   );
@@ -134,12 +156,14 @@ function PendingCard({
           <Clock3 className="h-5 w-5 text-warning" aria-hidden /> Verification pending
         </p>
         <p className="mt-1 text-muted-foreground">
-          Your request for <strong>{collegeName}</strong> is in review. In production this would be checked
-          against your college email domain or an uploaded ID.
+          Your request for <strong>{collegeName}</strong> is in review. In production this would be
+          checked against your college email domain or an uploaded ID.
         </p>
       </div>
       <div className="rounded-xl border border-dashed border-border bg-secondary/60 p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Demo control</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Demo control
+        </p>
         <p className="mt-1 text-xs text-muted-foreground">
           No verification provider is connected in this prototype. Use these buttons to simulate the
           verifier's decision — this is clearly a simulation, not real verification.

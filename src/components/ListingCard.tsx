@@ -25,7 +25,11 @@ export function ListingCard({
         className="block"
         aria-label={`View ${listing.title}`}
       >
-        <ListingImageTile category={listing.category} title={listing.title} className="h-40 w-full" />
+        <ListingImageTile
+          category={listing.category}
+          title={listing.title}
+          className="h-40 w-full"
+        />
       </Link>
       <button
         onClick={onToggleSave}
@@ -33,7 +37,9 @@ export function ListingCard({
         aria-pressed={saved}
         className={cn(
           "absolute right-3 top-3 rounded-full p-2 backdrop-blur transition-colors",
-          saved ? "bg-primary text-primary-foreground" : "bg-white/85 text-foreground hover:bg-white",
+          saved
+            ? "bg-primary text-primary-foreground"
+            : "bg-white/85 text-foreground hover:bg-white",
         )}
       >
         <Heart className={cn("h-4 w-4", saved && "fill-current")} />
@@ -49,7 +55,9 @@ export function ListingCard({
               {listing.title}
             </Link>
           </h3>
-          <span className="font-display text-lg font-bold text-primary">{formatINR(listing.price)}</span>
+          <span className="font-display text-lg font-bold text-primary">
+            {formatINR(listing.price)}
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone="primary">{conditionLabel(listing.condition)}</Badge>

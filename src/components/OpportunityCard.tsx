@@ -63,11 +63,15 @@ export function OpportunityCard({
         </div>
         <button
           onClick={onToggleSave}
-          aria-label={saved ? `Remove ${opportunity.title} from saved` : `Save ${opportunity.title}`}
+          aria-label={
+            saved ? `Remove ${opportunity.title} from saved` : `Save ${opportunity.title}`
+          }
           aria-pressed={saved}
           className={cn(
             "rounded-full p-2 transition-colors",
-            saved ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+            saved
+              ? "bg-primary/10 text-primary"
+              : "text-muted-foreground hover:bg-secondary hover:text-foreground",
           )}
         >
           <Heart className={cn("h-4 w-4", saved && "fill-current")} />
@@ -93,7 +97,10 @@ export function OpportunityCard({
       {opportunity.skills.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {opportunity.skills.slice(0, 4).map((s) => (
-            <span key={s} className="rounded-md bg-secondary px-2 py-0.5 text-[11px] text-secondary-foreground">
+            <span
+              key={s}
+              className="rounded-md bg-secondary px-2 py-0.5 text-[11px] text-secondary-foreground"
+            >
               {s}
             </span>
           ))}
@@ -113,9 +120,16 @@ export function OpportunityCard({
         ) : null}
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className={cn("inline-flex items-center gap-1", deadlineDays < 7 ? "font-medium text-destructive" : "text-muted-foreground")}>
+        <span
+          className={cn(
+            "inline-flex items-center gap-1",
+            deadlineDays < 7 ? "font-medium text-destructive" : "text-muted-foreground",
+          )}
+        >
           <Clock3 className="h-3.5 w-3.5" aria-hidden />
-          {deadlineDays >= 0 ? `Apply by ${formatDate(opportunity.deadline)}` : `Closed on ${formatDate(opportunity.deadline)}`}
+          {deadlineDays >= 0
+            ? `Apply by ${formatDate(opportunity.deadline)}`
+            : `Closed on ${formatDate(opportunity.deadline)}`}
         </span>
         <Link
           to="/student/opportunities/$opportunityId"

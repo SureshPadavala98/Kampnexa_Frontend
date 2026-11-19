@@ -6,7 +6,13 @@ import { PageHeader } from "@/components/PageContainer";
 import { Button } from "@/components/ui/kampnexa-button";
 import { DemoNote } from "@/components/StatusBadges";
 import { Badge, Card } from "@/components/ui/kampnexa-badge";
-import { validateResumeFile, saveResumeMetadata, removeResume, MAX_SIZE_KB, ACCEPTED_EXTENSIONS } from "@/services/resumeService";
+import {
+  validateResumeFile,
+  saveResumeMetadata,
+  removeResume,
+  MAX_SIZE_KB,
+  ACCEPTED_EXTENSIONS,
+} from "@/services/resumeService";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { formatDateTime } from "@/utils/format";
 import { cn } from "@/lib/utils";
@@ -15,9 +21,16 @@ export const Route = createFileRoute("/student/resume")({
   head: () => ({
     meta: [
       { title: "Resume — Kampnexa" },
-      { name: "description", content: "Upload and manage your resume for Kampnexa applications. PDF, DOC and DOCX supported." },
+      {
+        name: "description",
+        content:
+          "Upload and manage your resume for Kampnexa applications. PDF, DOC and DOCX supported.",
+      },
       { property: "og:title", content: "Resume — Kampnexa" },
-      { property: "og:description", content: "Upload and manage your resume for Kampnexa applications." },
+      {
+        property: "og:description",
+        content: "Upload and manage your resume for Kampnexa applications.",
+      },
       { property: "og:type", content: "website" },
     ],
   }),
@@ -60,14 +73,14 @@ function ResumePage() {
                   <FileText className="h-7 w-7" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-foreground">{resume.fileName}</p>
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {resume.fileName}
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     {resume.sizeKb} KB · added {formatDateTime(resume.uploadedAt)}
                   </p>
                 </div>
-                <Badge tone="success">
-                  Ready
-                </Badge>
+                <Badge tone="success">Ready</Badge>
               </div>
               <div className="flex flex-wrap gap-3">
                 <Button variant="outline" onClick={() => inputRef.current?.click()}>
@@ -84,8 +97,8 @@ function ResumePage() {
                 </Button>
               </div>
               <p className="rounded-xl bg-secondary px-4 py-3 text-xs text-secondary-foreground">
-                Preview upload state: in this prototype only the file name, size and time are kept — the
-                file itself never leaves your device.
+                Preview upload state: in this prototype only the file name, size and time are kept —
+                the file itself never leaves your device.
               </p>
             </div>
           ) : (
@@ -108,7 +121,9 @@ function ResumePage() {
               <span className="gradient-primary mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-primary-foreground shadow-glow">
                 <UploadCloud className="h-7 w-7" aria-hidden />
               </span>
-              <h2 className="text-base font-semibold text-foreground">Drag &amp; drop your resume here</h2>
+              <h2 className="text-base font-semibold text-foreground">
+                Drag &amp; drop your resume here
+              </h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 PDF, DOC or DOCX · up to {MAX_SIZE_KB / 1024} MB
               </p>
@@ -150,8 +165,8 @@ function ResumePage() {
             </ul>
           </Card>
           <DemoNote>
-            Prototype: file handling is local UI state only. No file is uploaded to a server, and the
-            upload step is built to swap to a real API later.
+            Prototype: file handling is local UI state only. No file is uploaded to a server, and
+            the upload step is built to swap to a real API later.
           </DemoNote>
         </div>
       </div>

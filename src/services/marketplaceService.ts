@@ -68,9 +68,12 @@ export function queryListings(query: ListingQuery = {}): ListingQueryResult {
   if (collegeId !== "all") items = items.filter((l) => l.collegeId === collegeId);
   if (city !== "all") items = items.filter((l) => l.city === city);
   if (state !== "all") items = items.filter((l) => l.state === state);
-  if (typeof minPrice === "number" && !Number.isNaN(minPrice)) items = items.filter((l) => l.price >= minPrice);
-  if (typeof maxPrice === "number" && !Number.isNaN(maxPrice)) items = items.filter((l) => l.price <= maxPrice);
-  if (conditions && conditions.length > 0) items = items.filter((l) => conditions.includes(l.condition));
+  if (typeof minPrice === "number" && !Number.isNaN(minPrice))
+    items = items.filter((l) => l.price >= minPrice);
+  if (typeof maxPrice === "number" && !Number.isNaN(maxPrice))
+    items = items.filter((l) => l.price <= maxPrice);
+  if (conditions && conditions.length > 0)
+    items = items.filter((l) => conditions.includes(l.condition));
 
   items = [...items].sort((a, b) => {
     if (sort === "price-asc") return a.price - b.price;
@@ -139,7 +142,9 @@ export function toggleSaveListing(id: string): boolean {
 /** Simulated report — no moderation backend exists in the prototype. */
 export function reportListing(id: string, reason: string) {
   setState((prev) => ({
-    reportedListings: prev.reportedListings.includes(id) ? prev.reportedListings : [...prev.reportedListings, id],
+    reportedListings: prev.reportedListings.includes(id)
+      ? prev.reportedListings
+      : [...prev.reportedListings, id],
   }));
   return reason;
 }
@@ -152,7 +157,10 @@ export interface SellerContactResult {
 
 export function getSimulatedSellerContact(listing: Listing): SellerContactResult {
   if (listing.contactPreference === "in-app") {
-    return { preference: "in-app", detail: "Open an in-app chat (demo — messages stay on this device)." };
+    return {
+      preference: "in-app",
+      detail: "Open an in-app chat (demo — messages stay on this device).",
+    };
   }
   return { preference: listing.contactPreference, detail: listing.contactValue };
 }

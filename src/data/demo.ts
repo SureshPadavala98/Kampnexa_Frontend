@@ -52,7 +52,11 @@ export const SEED_CONVERSATIONS: Conversation[] = [
     aboutListingId: "l-casio",
     messages: [
       { from: "them", text: "Hi! Is the calculator still available?", at: "2026-10-21 10:14" },
-      { from: "me", text: "Yes, it's available. You can pick it up near the library.", at: "2026-10-21 10:31" },
+      {
+        from: "me",
+        text: "Yes, it's available. You can pick it up near the library.",
+        at: "2026-10-21 10:31",
+      },
       { from: "them", text: "Great. Would you take ₹850?", at: "2026-10-21 10:33" },
     ],
   },
@@ -61,15 +65,27 @@ export const SEED_CONVERSATIONS: Conversation[] = [
     withName: "Vikram P.",
     aboutListingId: "l-hero-cycle",
     messages: [
-      { from: "them", text: "Saw your cycle listing. Is the lock included?", at: "2026-10-19 18:02" },
-      { from: "me", text: "Yes, I can include the lock if you pick up this week.", at: "2026-10-19 18:20" },
+      {
+        from: "them",
+        text: "Saw your cycle listing. Is the lock included?",
+        at: "2026-10-19 18:02",
+      },
+      {
+        from: "me",
+        text: "Yes, I can include the lock if you pick up this week.",
+        at: "2026-10-19 18:20",
+      },
     ],
   },
   {
     id: "c3",
     withName: "Divya S.",
     messages: [
-      { from: "them", text: "Hello, are you also selling the desk organizer separately?", at: "2026-10-22 09:05" },
+      {
+        from: "them",
+        text: "Hello, are you also selling the desk organizer separately?",
+        at: "2026-10-22 09:05",
+      },
     ],
   },
 ];

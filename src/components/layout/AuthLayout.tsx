@@ -46,7 +46,12 @@ export function AuthLayout({
                 >
                   {step.done ? "✓" : i + 1}
                 </span>
-                <span className={cn("hidden text-xs font-medium sm:inline", step.current ? "text-foreground" : "text-muted-foreground")}>
+                <span
+                  className={cn(
+                    "hidden text-xs font-medium sm:inline",
+                    step.current ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
                   {step.label}
                 </span>
                 {i < steps.length - 1 ? <span className="h-px w-4 bg-border" aria-hidden /> : null}
@@ -59,7 +64,9 @@ export function AuthLayout({
           {subtitle ? <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p> : null}
           <div className="mt-6">{children}</div>
         </div>
-        {footer ? <div className="mt-6 text-center text-sm text-muted-foreground">{footer}</div> : null}
+        {footer ? (
+          <div className="mt-6 text-center text-sm text-muted-foreground">{footer}</div>
+        ) : null}
       </div>
     </div>
   );

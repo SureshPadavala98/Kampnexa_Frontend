@@ -17,7 +17,10 @@ export function CollegeSelector({
   errors?: { state?: string; city?: string; collegeId?: string };
 }) {
   const cities = useMemo(() => (state ? citiesForState(state) : []), [state]);
-  const colleges = useMemo(() => (state && city ? collegesForStateCity(state, city) : []), [state, city]);
+  const colleges = useMemo(
+    () => (state && city ? collegesForStateCity(state, city) : []),
+    [state, city],
+  );
 
   return (
     <div className="grid gap-4 sm:grid-cols-3">

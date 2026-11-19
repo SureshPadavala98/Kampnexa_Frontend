@@ -1,7 +1,19 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { User, ShieldCheck, Mail, Phone, GraduationCap, Sparkles, LogOut, RotateCcw, Check, Plus, X } from "lucide-react";
+import {
+  User,
+  ShieldCheck,
+  Mail,
+  Phone,
+  GraduationCap,
+  Sparkles,
+  LogOut,
+  RotateCcw,
+  Check,
+  Plus,
+  X,
+} from "lucide-react";
 import { PageHeader } from "@/components/PageContainer";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input, Select } from "@/components/ui/kampnexa-input";
@@ -18,9 +30,15 @@ export const Route = createFileRoute("/student/profile")({
   head: () => ({
     meta: [
       { title: "Student Profile — Kampnexa" },
-      { name: "description", content: "Manage your Kampnexa student profile, skills, and privacy preferences." },
+      {
+        name: "description",
+        content: "Manage your Kampnexa student profile, skills, and privacy preferences.",
+      },
       { property: "og:title", content: "Student Profile — Kampnexa" },
-      { property: "og:description", content: "Manage your student profile and contact settings on Kampnexa." },
+      {
+        property: "og:description",
+        content: "Manage your student profile and contact settings on Kampnexa.",
+      },
       { property: "og:type", content: "website" },
     ],
   }),
@@ -211,7 +229,9 @@ function ProfilePage() {
 
           {/* Privacy & Contact Settings */}
           <Card className="p-6">
-            <h2 className="text-lg font-semibold text-foreground">Privacy &amp; Contact Preferences</h2>
+            <h2 className="text-lg font-semibold text-foreground">
+              Privacy &amp; Contact Preferences
+            </h2>
             <p className="mt-1 text-xs text-muted-foreground">
               Control what buyers and employers see. Kampnexa masks details by default.
             </p>
@@ -239,7 +259,9 @@ function ProfilePage() {
               <div className="space-y-3 rounded-2xl bg-secondary/50 p-4">
                 <label className="flex items-center justify-between text-sm">
                   <div>
-                    <span className="font-medium text-foreground">Allow buyers to contact via email</span>
+                    <span className="font-medium text-foreground">
+                      Allow buyers to contact via email
+                    </span>
                     <p className="text-xs text-muted-foreground">
                       Shows masked email on listings when contact preference is Email.
                     </p>
@@ -260,7 +282,9 @@ function ProfilePage() {
 
                 <label className="flex items-center justify-between text-sm">
                   <div>
-                    <span className="font-medium text-foreground">Allow buyers to contact via phone</span>
+                    <span className="font-medium text-foreground">
+                      Allow buyers to contact via phone
+                    </span>
                     <p className="text-xs text-muted-foreground">
                       Shows masked mobile number on listings when contact preference is Phone.
                     </p>
@@ -296,7 +320,9 @@ function ProfilePage() {
             </div>
 
             <div className="mt-6 border-t border-border pt-4 text-left">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Affiliated Campus</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Affiliated Campus
+              </p>
               <p className="mt-1 text-sm font-medium text-foreground">
                 {college ? college.name : "No campus chosen"}
               </p>
@@ -344,7 +370,11 @@ function ProfilePage() {
           <Card className="p-5">
             <h3 className="text-sm font-semibold text-foreground">Account Actions</h3>
             <div className="mt-3 space-y-2">
-              <Button variant="outline" className="w-full justify-start text-foreground" onClick={handleSignOut}>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-foreground"
+                onClick={handleSignOut}
+              >
                 <LogOut className="h-4 w-4" /> Sign out of demo
               </Button>
               <Button
@@ -357,9 +387,7 @@ function ProfilePage() {
             </div>
           </Card>
 
-          <DemoNote>
-            Profile changes are saved to your browser session localStorage.
-          </DemoNote>
+          <DemoNote>Profile changes are saved to your browser session localStorage.</DemoNote>
         </div>
       </div>
 

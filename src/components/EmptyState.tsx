@@ -46,6 +46,8 @@ export function EmptyState({
 
 export function InfoNote({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-xl bg-secondary px-4 py-3 text-xs text-secondary-foreground">{children}</p>
+    <p className="rounded-xl bg-secondary px-4 py-3 text-xs text-secondary-foreground">
+      {children}
+    </p>
   );
 }

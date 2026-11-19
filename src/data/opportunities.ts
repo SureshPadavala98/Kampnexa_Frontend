@@ -286,8 +286,28 @@ export const OPPORTUNITIES: Opportunity[] = [
 
 /** Sample applications loaded via the "load demo data" action on My Applications. */
 export const SAMPLE_APPLICATIONS = [
-  { opportunityId: "o-webcrafter", status: "under-review", appliedAt: "2026-10-19", resumeName: "resume-rahul-v3.pdf" },
-  { opportunityId: "o-metricmind", status: "applied", appliedAt: "2026-10-21", resumeName: "resume-rahul-v3.pdf" },
-  { opportunityId: "o-codestorm", status: "interview", appliedAt: "2026-10-15", resumeName: "resume-rahul-v2.pdf" },
-  { opportunityId: "o-technest", status: "rejected", appliedAt: "2026-09-28", resumeName: "resume-rahul-v2.pdf" },
+  {
+    opportunityId: "o-webcrafter",
+    status: "under-review",
+    appliedAt: "2026-10-19",
+    resumeName: "resume-rahul-v3.pdf",
+  },
+  {
+    opportunityId: "o-metricmind",
+    status: "applied",
+    appliedAt: "2026-10-21",
+    resumeName: "resume-rahul-v3.pdf",
+  },
+  {
+    opportunityId: "o-codestorm",
+    status: "interview",
+    appliedAt: "2026-10-15",
+    resumeName: "resume-rahul-v2.pdf",
+  },
+  {
+    opportunityId: "o-technest",
+    status: "rejected",
+    appliedAt: "2026-09-28",
+    resumeName: "resume-rahul-v2.pdf",
+  },
 ] as const;

@@ -36,7 +36,12 @@ export function Tabs<T extends string>({
         >
           {item.label}
           {typeof item.count === "number" ? (
-            <span className={cn("ml-1.5 text-xs", value === item.value ? "opacity-80" : "text-muted-foreground")}>
+            <span
+              className={cn(
+                "ml-1.5 text-xs",
+                value === item.value ? "opacity-80" : "text-muted-foreground",
+              )}
+            >
               {item.count}
             </span>
           ) : null}

@@ -61,7 +61,10 @@ export function PublicHeader() {
         </button>
       </div>
       {open ? (
-        <nav className="border-t border-border bg-background px-4 py-3 md:hidden" aria-label="Mobile">
+        <nav
+          className="border-t border-border bg-background px-4 py-3 md:hidden"
+          aria-label="Mobile"
+        >
           <div className="flex flex-col gap-1">
             {NAV.map((item) => (
               <Link
@@ -69,12 +72,18 @@ export function PublicHeader() {
                 to={item.to}
                 hash={item.hash}
                 onClick={() => setOpen(false)}
-                className={cn("rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary")}
+                className={cn(
+                  "rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary",
+                )}
               >
                 {item.label}
               </Link>
             ))}
-            <Link to="/login" onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-secondary">
+            <Link
+              to="/login"
+              onClick={() => setOpen(false)}
+              className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-secondary"
+            >
               Login
             </Link>
             <Link

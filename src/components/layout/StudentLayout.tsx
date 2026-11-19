@@ -79,7 +79,11 @@ export function StudentLayout() {
           ))}
         </nav>
         <div className="border-t border-border p-4">
-          {college ? <p className="mb-1 truncate text-xs text-muted-foreground">{collegeShortName(college.name)} · {college.city}</p> : null}
+          {college ? (
+            <p className="mb-1 truncate text-xs text-muted-foreground">
+              {collegeShortName(college.name)} · {college.city}
+            </p>
+          ) : null}
           <VerificationBadge status={state.verification} />
           <div className="mt-3 flex items-center justify-between">
             <div className="flex min-w-0 items-center gap-2">
@@ -110,7 +114,10 @@ export function StudentLayout() {
           >
             <Bell className="h-5 w-5" />
             {unread > 0 ? (
-              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive" aria-hidden />
+              <span
+                className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive"
+                aria-hidden
+              />
             ) : null}
           </Link>
           <Link
@@ -151,6 +158,12 @@ export function StudentLayout() {
   );
 }
 
-export function StudentPageShell({ className, children }: { className?: string; children: React.ReactNode }) {
+export function StudentPageShell({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
   return <div className={cn("space-y-6", className)}>{children}</div>;
 }

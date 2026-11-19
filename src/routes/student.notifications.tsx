@@ -7,7 +7,11 @@ import { Button } from "@/components/ui/kampnexa-button";
 import { Tabs } from "@/components/ui/kampnexa-tabs";
 import { EmptyState } from "@/components/EmptyState";
 import { useKampnexa } from "@/hooks/useKampnexa";
-import { markNotificationAsRead, markAllNotificationsAsRead, deleteNotification } from "@/services/store";
+import {
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  deleteNotification,
+} from "@/services/store";
 import { formatDate } from "@/utils/format";
 import type { NotificationType } from "@/data/types";
 import { cn } from "@/lib/utils";
@@ -16,7 +20,10 @@ export const Route = createFileRoute("/student/notifications")({
   head: () => ({
     meta: [
       { title: "Notifications — Kampnexa" },
-      { name: "description", content: "Stay updated on campus listings, application stages and recommendations." },
+      {
+        name: "description",
+        content: "Stay updated on campus listings, application stages and recommendations.",
+      },
       { property: "og:title", content: "Notifications — Kampnexa" },
       { property: "og:description", content: "Campus updates and notifications on Kampnexa." },
       { property: "og:type", content: "website" },
@@ -39,7 +46,8 @@ function NotificationsPage() {
   const [activeTab, setActiveTab] = useState<TabFilter>("all");
 
   const unreadCount = state.notifications.filter((n) => !n.read).length;
-  const filtered = activeTab === "unread" ? state.notifications.filter((n) => !n.read) : state.notifications;
+  const filtered =
+    activeTab === "unread" ? state.notifications.filter((n) => !n.read) : state.notifications;
 
   return (
     <div className="space-y-6">

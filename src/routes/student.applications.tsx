@@ -20,9 +20,15 @@ export const Route = createFileRoute("/student/applications")({
   head: () => ({
     meta: [
       { title: "My Applications — Kampnexa" },
-      { name: "description", content: "Track every internship and job application you submitted through Kampnexa." },
+      {
+        name: "description",
+        content: "Track every internship and job application you submitted through Kampnexa.",
+      },
       { property: "og:title", content: "My Applications — Kampnexa" },
-      { property: "og:description", content: "Track every internship and job application you submitted through Kampnexa." },
+      {
+        property: "og:description",
+        content: "Track every internship and job application you submitted through Kampnexa.",
+      },
       { property: "og:type", content: "website" },
     ],
   }),
@@ -75,7 +81,10 @@ function ApplicationsPage() {
   if (state.applications.length === 0) {
     return (
       <div className="space-y-6">
-        <PageHeader title="My Applications" description="Every application you submit through Kampnexa, tracked in one place." />
+        <PageHeader
+          title="My Applications"
+          description="Every application you submit through Kampnexa, tracked in one place."
+        />
         <EmptyState
           icon={FileText}
           title="No applications yet"
@@ -89,9 +98,12 @@ function ApplicationsPage() {
               <Database className="h-5 w-5" aria-hidden />
             </span>
             <div>
-              <p className="text-sm font-semibold text-foreground">Want to see how tracking works?</p>
+              <p className="text-sm font-semibold text-foreground">
+                Want to see how tracking works?
+              </p>
               <p className="text-xs text-muted-foreground">
-                Load demo applications with every status (Applied, Under review, Interview, Offered, Rejected).
+                Load demo applications with every status (Applied, Under review, Interview, Offered,
+                Rejected).
               </p>
             </div>
           </div>
@@ -111,9 +123,16 @@ function ApplicationsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My Applications" description="Every application you submit through Kampnexa, tracked in one place." />
+      <PageHeader
+        title="My Applications"
+        description="Every application you submit through Kampnexa, tracked in one place."
+      />
 
-      <Tabs items={TAB_ITEMS.map((t) => ({ ...t, count: counts.get(t.value) }))} value={tab} onChange={setTab} />
+      <Tabs
+        items={TAB_ITEMS.map((t) => ({ ...t, count: counts.get(t.value) }))}
+        value={tab}
+        onChange={setTab}
+      />
 
       <SearchBar
         placeholder="Search by role, company or resume…"
@@ -127,7 +146,11 @@ function ApplicationsPage() {
         <EmptyState
           icon={Search}
           title="Nothing in this view"
-          description={search ? `No applications match “${search}”.` : `You have no ${statusLabel(tab as ApplicationStatus).toLowerCase()} applications.`}
+          description={
+            search
+              ? `No applications match “${search}”.`
+              : `You have no ${statusLabel(tab as ApplicationStatus).toLowerCase()} applications.`
+          }
         />
       ) : (
         <div className="space-y-3">
@@ -141,7 +164,11 @@ function ApplicationsPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-foreground">
                     {opp ? (
-                      <Link to="/student/opportunities/$opportunityId" params={{ opportunityId: opp.id }} className="hover:text-primary">
+                      <Link
+                        to="/student/opportunities/$opportunityId"
+                        params={{ opportunityId: opp.id }}
+                        className="hover:text-primary"
+                      >
                         {opp.title}
                       </Link>
                     ) : (
@@ -149,7 +176,8 @@ function ApplicationsPage() {
                     )}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {opp?.company ?? "Unknown employer"} · applied {formatDate(app.appliedAt)} · resume: {app.resumeName}
+                    {opp?.company ?? "Unknown employer"} · applied {formatDate(app.appliedAt)} ·
+                    resume: {app.resumeName}
                   </p>
                 </div>
                 <ApplicationStatusBadge status={app.status} />
@@ -185,28 +213,40 @@ function ApplicationsPage() {
           <div className="space-y-4 text-sm">
             <div>
               <p className="text-base font-semibold text-foreground">{detailOpp.title}</p>
-              <p className="text-muted-foreground">{detailOpp.company} · {detailOpp.location}</p>
+              <p className="text-muted-foreground">
+                {detailOpp.company} · {detailOpp.location}
+              </p>
             </div>
             <dl className="grid grid-cols-2 gap-3 rounded-xl bg-secondary/60 p-4">
               <div>
                 <dt className="text-xs text-muted-foreground">Status</dt>
-                <dd className="mt-0.5"><ApplicationStatusBadge status={detailApp.status} /></dd>
+                <dd className="mt-0.5">
+                  <ApplicationStatusBadge status={detailApp.status} />
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Applied on</dt>
-                <dd className="mt-0.5 font-medium text-foreground">{formatDate(detailApp.appliedAt)}</dd>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {formatDate(detailApp.appliedAt)}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Resume attached</dt>
-                <dd className="mt-0.5 truncate font-medium text-foreground">{detailApp.resumeName}</dd>
+                <dd className="mt-0.5 truncate font-medium text-foreground">
+                  {detailApp.resumeName}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Work mode</dt>
-                <dd className="mt-0.5 font-medium capitalize text-foreground">{detailOpp.workMode}</dd>
+                <dd className="mt-0.5 font-medium capitalize text-foreground">
+                  {detailOpp.workMode}
+                </dd>
               </div>
             </dl>
             <div>
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Application requirements</p>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Application requirements
+              </p>
               <ul className="list-inside list-disc text-xs text-muted-foreground">
                 {detailOpp.applicationRequirements.map((r) => (
                   <li key={r}>{r}</li>

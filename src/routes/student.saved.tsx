@@ -16,9 +16,15 @@ export const Route = createFileRoute("/student/saved")({
   head: () => ({
     meta: [
       { title: "Saved items — Kampnexa" },
-      { name: "description", content: "Your saved marketplace listings and career opportunities on Kampnexa." },
+      {
+        name: "description",
+        content: "Your saved marketplace listings and career opportunities on Kampnexa.",
+      },
       { property: "og:title", content: "Saved items — Kampnexa" },
-      { property: "og:description", content: "Your saved marketplace listings and career opportunities on Kampnexa." },
+      {
+        property: "og:description",
+        content: "Your saved marketplace listings and career opportunities on Kampnexa.",
+      },
       { property: "og:type", content: "website" },
     ],
   }),
@@ -36,7 +42,10 @@ function SavedPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Saved items" description="Everything you bookmarked — products to check later and opportunities to apply to." />
+      <PageHeader
+        title="Saved items"
+        description="Everything you bookmarked — products to check later and opportunities to apply to."
+      />
 
       <Tabs
         items={[

@@ -1,14 +1,7 @@
 /** Shared TypeScript types for Kampnexa mock data and services. */
 
 export type ListingCategory =
-  | "books"
-  | "electronics"
-  | "fashion"
-  | "hostel"
-  | "sports"
-  | "cycles"
-  | "lab"
-  | "other";
+  "books" | "electronics" | "fashion" | "hostel" | "sports" | "cycles" | "lab" | "other";
 
 export const LISTING_CATEGORIES: { value: ListingCategory; label: string }[] = [
   { value: "books", label: "Books" },
@@ -59,12 +52,7 @@ export interface Listing {
 }
 
 export type OpportunityType =
-  | "internship"
-  | "job"
-  | "part-time"
-  | "hackathon"
-  | "scholarship"
-  | "ambassador";
+  "internship" | "job" | "part-time" | "hackathon" | "scholarship" | "ambassador";
 
 export const OPPORTUNITY_TYPES: { value: OpportunityType; label: string }[] = [
   { value: "internship", label: "Internship" },
