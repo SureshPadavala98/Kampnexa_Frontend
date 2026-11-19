@@ -10,10 +10,13 @@ import { SEED_CONVERSATIONS, SEED_NOTIFICATIONS } from "@/data/demo";
 export type VerificationStatus = "pending" | "verified" | "rejected";
 
 export interface DemoUser {
+  id?: string;
+  username?: string;
   name: string;
   email: string;
   phone?: string;
-  method: "google" | "email" | "phone";
+  role?: "STUDENT" | "EMPLOYER" | "ADMIN";
+  method?: "google" | "email" | "phone";
 }
 
 export interface StudentProfile {
@@ -143,6 +146,8 @@ export function resetDemoState() {
   }
   listeners.forEach((l) => l());
 }
+
+export const clearAllDemoData = resetDemoState;
 
 export function sendMessage(conversationId: string, text: string) {
   if (!text.trim()) return;

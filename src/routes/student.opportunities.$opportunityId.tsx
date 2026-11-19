@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -11,26 +11,48 @@ import {
   BadgeCheck,
   FileText,
   Send,
+  Loader2,
+  Upload,
+  CheckCircle2,
 } from "lucide-react";
 import { PageContainer } from "@/components/PageContainer";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Badge, Card } from "@/components/ui/kampnexa-badge";
 import { Modal } from "@/components/ui/Modal";
-import { opportunityTypeLabel } from "@/data/types";
+import { opportunityTypeLabel, type Opportunity } from "@/data/types";
 import {
   opportunityById,
+  getOpportunityById,
   toggleSaveOpportunity,
   applyToOpportunity,
   hasApplied,
 } from "@/services/opportunityService";
+import { backendOpportunityToFrontend } from "@/types/opportunity";
+import { getResume, validateResumeFile } from "@/services/resumeService";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { formatDate, daysUntil, initialsOf, formatCompactINR } from "@/utils/format";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/student/opportunities/$opportunityId")({
-  loader: ({ params }) => {
-    if (!opportunityById(params.opportunityId)) throw notFound();
-    return { opportunityId: params.opportunityId };
+  loader: async ({ params }) => {
+    try {
+      const backendDetail = await getOpportunityById(params.opportunityId);
+      return {
+        opportunityId: params.opportunityId,
+        initialOpportunity: backendOpportunityToFrontend(backendDetail),
+        initialSaved: Boolean(backendDetail.is_saved),
+        initialApplied: Boolean(backendDetail.has_applied),
+      };
+    } catch {
+      const mock = opportunityById(params.opportunityId);
+      if (!mock) throw notFound();
+      return {
+        opportunityId: params.opportunityId,
+        initialOpportunity: mock,
+        initialSaved: false,
+        initialApplied: false,
+      };
+    }
   },
   head: () => ({
     meta: [
@@ -62,38 +84,111 @@ export const Route = createFileRoute("/student/opportunities/$opportunityId")({
 });
 
 function OpportunityDetailPage() {
-  const { opportunityId } = Route.useParams();
-  const opportunity = opportunityById(opportunityId)!;
+  const { initialOpportunity, initialSaved, initialApplied } = Route.useLoaderData();
+  const [opportunity] = useState<Opportunity>(initialOpportunity);
   const state = useKampnexa();
+
+  const [saved, setSaved] = useState<boolean>(
+    initialSaved || state.savedOpportunities.includes(opportunity.id),
+  );
+  const [applied, setApplied] = useState<boolean>(
+    initialApplied ||
+      hasApplied(opportunity.id) ||
+      state.applications.some((a) => a.opportunityId === opportunity.id),
+  );
+
   const [applyOpen, setApplyOpen] = useState(false);
   const [noResumeConfirm, setNoResumeConfirm] = useState(false);
+  const [notes, setNotes] = useState("");
+  const [customFile, setCustomFile] = useState<File | null>(null);
+  const [useProfileResume, setUseProfileResume] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const saved = state.savedOpportunities.includes(opportunity.id);
-  const applied = hasApplied(opportunity.id);
+  // Sync profile resume on mount if missing in client store
+  useEffect(() => {
+    if (!state.resume) {
+      getResume().catch(() => null);
+    }
+  }, [state.resume]);
+
   const deadlineDays = daysUntil(opportunity.deadline);
 
   const pay = opportunity.prizePool
     ? opportunity.prizePool
     : opportunity.stipendMin != null
-      ? `₹${new Intl.NumberFormat("en-IN").format(opportunity.stipendMin)}${opportunity.stipendMax && opportunity.stipendMax !== opportunity.stipendMin ? ` – ₹${new Intl.NumberFormat("en-IN").format(opportunity.stipendMax)}` : ""} / month`
+      ? `₹${new Intl.NumberFormat("en-IN").format(opportunity.stipendMin)}${
+          opportunity.stipendMax && opportunity.stipendMax !== opportunity.stipendMin
+            ? ` – ₹${new Intl.NumberFormat("en-IN").format(opportunity.stipendMax)}`
+            : ""
+        } / month`
       : opportunity.salaryMin != null
-        ? `${formatCompactINR(opportunity.salaryMin)}${opportunity.salaryMax && opportunity.salaryMax !== opportunity.salaryMin ? ` – ${formatCompactINR(opportunity.salaryMax)}` : ""} per annum`
+        ? `${formatCompactINR(opportunity.salaryMin)}${
+            opportunity.salaryMax && opportunity.salaryMax !== opportunity.salaryMin
+              ? ` – ${formatCompactINR(opportunity.salaryMax)}`
+              : ""
+          } per annum`
         : null;
 
   const openApply = () => {
-    if (!state.resume) {
+    if (applied) return;
+    if (!state.resume && !customFile) {
       setNoResumeConfirm(true);
       return;
     }
     setApplyOpen(true);
   };
 
-  const confirmApply = () => {
-    applyToOpportunity(opportunity.id, state.resume?.fileName ?? null);
-    setApplyOpen(false);
-    toast.success(
-      `Application recorded locally for “${opportunity.title}”. In production the employer would receive it.`,
-    );
+  const handleCustomFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const check = validateResumeFile(file);
+    if (!check.ok) {
+      toast.error(check.error || "Invalid file format.");
+      return;
+    }
+    setCustomFile(file);
+    setUseProfileResume(false);
+    toast.success(`Selected ${file.name}`);
+  };
+
+  const handleApply = async () => {
+    setSubmitting(true);
+    try {
+      await applyToOpportunity(opportunity.id, {
+        use_profile_resume: useProfileResume && Boolean(state.resume),
+        resume: customFile,
+        notes: notes.trim() || undefined,
+      });
+
+      setApplied(true);
+      setApplyOpen(false);
+      toast.success(`Application submitted successfully for “${opportunity.title}”!`);
+    } catch (err: any) {
+      const msg =
+        err?.data?.message ||
+        (err?.data?.errors?.detail ? String(err.data.errors.detail) : null) ||
+        err?.message ||
+        "Failed to submit application. Please try again.";
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggleSave = async () => {
+    setSaving(true);
+    try {
+      const isSaved = await toggleSaveOpportunity(opportunity.id);
+      setSaved(isSaved);
+      toast.success(isSaved ? "Saved opportunity." : "Removed from saved.");
+    } catch {
+      const fallback = !saved;
+      setSaved(fallback);
+      toast.info(fallback ? "Saved opportunity." : "Removed from saved.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -125,7 +220,11 @@ function OpportunityDetailPage() {
               ) : (
                 <Badge tone="warning">Employer not yet verified — review carefully</Badge>
               )}
-              {applied ? <Badge tone="neutral">You applied ✓</Badge> : null}
+              {applied ? (
+                <Badge tone="neutral" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> You applied ✓
+                </Badge>
+              ) : null}
             </div>
           </div>
         </div>
@@ -172,14 +271,16 @@ function OpportunityDetailPage() {
             <h2 className="mb-2 text-base font-semibold text-foreground">About this role</h2>
             <p className="leading-relaxed text-muted-foreground">{opportunity.description}</p>
           </section>
-          <section>
-            <h2 className="mb-2 text-base font-semibold text-foreground">Responsibilities</h2>
-            <ul className="list-inside list-disc space-y-1.5 text-muted-foreground">
-              {opportunity.responsibilities.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-          </section>
+          {opportunity.responsibilities.length > 0 ? (
+            <section>
+              <h2 className="mb-2 text-base font-semibold text-foreground">Responsibilities</h2>
+              <ul className="list-inside list-disc space-y-1.5 text-muted-foreground">
+                {opportunity.responsibilities.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {opportunity.skills.length > 0 ? (
             <section>
               <h2 className="mb-2 text-base font-semibold text-foreground">Required skills</h2>
@@ -224,18 +325,27 @@ function OpportunityDetailPage() {
 
         <div className="mt-8 flex flex-wrap gap-3">
           <Button size="lg" disabled={applied} onClick={openApply}>
-            <Send className="h-4 w-4" aria-hidden />{" "}
-            {applied ? "Application submitted" : "Apply Now"}
+            {applied ? (
+              <>
+                <CheckCircle2 className="h-4 w-4" aria-hidden /> Application Submitted
+              </>
+            ) : (
+              <>
+                <Send className="h-4 w-4" aria-hidden /> Apply Now
+              </>
+            )}
           </Button>
           <Button
             size="lg"
             variant={saved ? "secondary" : "outline"}
-            onClick={() => {
-              const isSaved = toggleSaveOpportunity(opportunity.id);
-              toast.success(isSaved ? "Saved opportunity." : "Removed from saved.");
-            }}
+            disabled={saving}
+            onClick={handleToggleSave}
           >
-            <Heart className={cn("h-4 w-4", saved && "fill-current")} aria-hidden />
+            {saving ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <Heart className={cn("h-4 w-4", saved && "fill-current text-rose-500")} aria-hidden />
+            )}
             {saved ? "Saved" : "Save"}
           </Button>
         </div>
@@ -248,8 +358,7 @@ function OpportunityDetailPage() {
         title="Add a resume first"
       >
         <p className="text-sm text-muted-foreground">
-          Applications need a resume. Upload a PDF, DOC or DOCX once and reuse it for every
-          application.
+          Recruiters require an active resume to review your application. Upload your PDF or DOCX resume once to apply to any opportunity seamlessly.
         </p>
         <div className="mt-6 flex justify-end gap-3">
           <Button
@@ -259,43 +368,147 @@ function OpportunityDetailPage() {
               setApplyOpen(true);
             }}
           >
-            Continue without resume
+            Attach file manually
           </Button>
           <Link
             to="/student/resume"
             className="gradient-primary inline-flex h-10 items-center rounded-xl px-4 text-sm font-medium text-primary-foreground"
             onClick={() => setNoResumeConfirm(false)}
           >
-            Upload resume
+            Upload profile resume
           </Link>
         </div>
       </Modal>
 
-      {/* Apply confirmation */}
-      <Modal open={applyOpen} onClose={() => setApplyOpen(false)} title="Confirm your application">
+      {/* Apply confirmation modal */}
+      <Modal
+        open={applyOpen}
+        onClose={() => !submitting && setApplyOpen(false)}
+        title="Submit your application"
+      >
         <div className="space-y-4">
           <div className="rounded-xl bg-secondary/60 p-4 text-sm">
-            <p className="font-medium text-foreground">{opportunity.title}</p>
+            <p className="font-semibold text-foreground">{opportunity.title}</p>
             <p className="text-muted-foreground">
-              {opportunity.company} · {opportunity.location}
-            </p>
-            <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-              <FileText className="h-3.5 w-3.5" aria-hidden />
-              Resume: {state.resume ? state.resume.fileName : "none attached"}
+              {opportunity.company} · {opportunity.location} ({opportunity.workMode})
             </p>
           </div>
-          <ul className="list-inside list-disc text-xs text-muted-foreground">
-            {opportunity.applicationRequirements.map((r) => (
-              <li key={r}>Make sure you can provide: {r}</li>
-            ))}
-          </ul>
-          <Button className="w-full" onClick={confirmApply}>
-            Submit application (demo)
-          </Button>
-          <p className="text-center text-xs text-muted-foreground">
-            Prototype: the application is recorded on this device only — no employer receives
-            anything yet.
-          </p>
+
+          {/* Resume Selection */}
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-foreground">Attached Resume</label>
+            {state.resume && useProfileResume ? (
+              <div className="flex items-center justify-between rounded-xl border border-border bg-card p-3 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <FileText className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                  <span className="truncate font-medium text-foreground">
+                    {state.resume.fileName}
+                  </span>
+                  <span className="text-muted-foreground">
+                    ({state.resume.sizeKb ? `${state.resume.sizeKb} KB` : "Uploaded"})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="text-xs font-medium text-primary hover:underline ml-2 shrink-0"
+                  onClick={() => setUseProfileResume(false)}
+                >
+                  Change file
+                </button>
+              </div>
+            ) : customFile ? (
+              <div className="flex items-center justify-between rounded-xl border border-border bg-card p-3 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <FileText className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden />
+                  <span className="truncate font-medium text-foreground">{customFile.name}</span>
+                </div>
+                {state.resume ? (
+                  <button
+                    type="button"
+                    className="text-xs font-medium text-primary hover:underline ml-2 shrink-0"
+                    onClick={() => {
+                      setCustomFile(null);
+                      setUseProfileResume(true);
+                    }}
+                  >
+                    Use profile resume
+                  </button>
+                ) : (
+                  <label className="cursor-pointer text-xs font-medium text-primary hover:underline ml-2 shrink-0">
+                    Replace
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx"
+                      className="sr-only"
+                      onChange={handleCustomFileSelect}
+                    />
+                  </label>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-border p-4 text-center">
+                <Upload className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden />
+                <p className="mt-1 text-xs text-muted-foreground">Select a resume file (PDF, DOC, DOCX up to 5MB)</p>
+                <label className="mt-2 inline-flex cursor-pointer items-center justify-center rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/80">
+                  Choose file
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    className="sr-only"
+                    onChange={handleCustomFileSelect}
+                  />
+                </label>
+              </div>
+            )}
+          </div>
+
+          {/* Notes / Pitch */}
+          <div className="space-y-1.5">
+            <label htmlFor="pitch-notes" className="text-xs font-semibold text-foreground">
+              Note to Recruiter / Cover Pitch (Optional)
+            </label>
+            <textarea
+              id="pitch-notes"
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Highlight relevant projects, portfolio links, or why you're a standout fit..."
+              className="w-full rounded-xl border border-input bg-background p-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+          </div>
+
+          <div className="rounded-lg bg-secondary/40 p-3">
+            <p className="text-xs font-medium text-muted-foreground">Required checklist:</p>
+            <ul className="mt-1 list-inside list-disc space-y-0.5 text-xs text-muted-foreground">
+              {opportunity.applicationRequirements.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <Button
+              variant="outline"
+              disabled={submitting}
+              onClick={() => setApplyOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={submitting || (!state.resume && !customFile)}
+              onClick={handleApply}
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Submitting...
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4" aria-hidden /> Confirm & Apply
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </Modal>
     </PageContainer>

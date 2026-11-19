@@ -1,20 +1,23 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Mail, Phone, Chrome } from "lucide-react";
+import { Eye, EyeOff, Lock, User, AlertCircle, Loader2 } from "lucide-react";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input } from "@/components/ui/kampnexa-input";
-import { DemoNote } from "@/components/StatusBadges";
-import { signInDemo } from "@/services/authService";
+import { loginUser } from "@/services/authService";
+import { ApiError } from "@/lib/apiClient";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Login — Kampnexa" },
       {
         name: "description",
-        content: "Log in to Kampnexa to buy, sell and grow on your campus. Demo prototype login.",
+        content: "Log in to Kampnexa to buy, sell and grow on your campus.",
       },
       { property: "og:title", content: "Login — Kampnexa" },
       {
@@ -27,42 +30,43 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
-type Mode = "choose" | "email" | "phone";
-
 function LoginPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<Mode>("choose");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [error, setError] = useState("");
+  const search = Route.useSearch();
+  const [login, setLogin] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const finish = (opts: {
-    name: string;
-    email: string;
-    phone?: string;
-    method: "google" | "email" | "phone";
-  }) => {
-    signInDemo(opts);
-    toast.success("Signed in to the demo session.");
-    navigate({ to: "/student/dashboard" });
-  };
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
 
-  const submitEmail = () => {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError("Enter a valid email address.");
+    const trimmedLogin = login.trim();
+    if (!trimmedLogin) {
+      setError("Please enter your username or email address.");
       return;
     }
-    setError("");
-    finish({ name: email.split("@")[0] ?? "Student", email, method: "email" });
-  };
-
-  const submitPhone = () => {
-    if (!/^[6-9]\d{9}$/.test(phone.replace(/\s/g, ""))) {
-      setError("Enter a valid 10-digit Indian mobile number.");
+    if (!password) {
+      setError("Please enter your password.");
       return;
     }
-    setError("");
-    finish({ name: "Student", email: `${phone}@demo.kampnexa.in`, phone, method: "phone" });
+
+    setSubmitting(true);
+    try {
+      const res = await loginUser({ login: trimmedLogin, password });
+      toast.success(`Welcome back, ${res.user.name || res.user.username}!`);
+      navigate({ to: search.redirect || "/student/dashboard" });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message || "Invalid credentials. Please verify and try again.");
+      } else {
+        setError("Unable to connect to the authentication server. Please try again.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -81,115 +85,73 @@ function LoginPage() {
         </>
       }
     >
-      <div className="space-y-4">
-        {mode === "choose" ? (
-          <>
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full justify-center"
-              onClick={() =>
-                finish({
-                  name: "Demo Student",
-                  email: "demo.student@kampnexa.in",
-                  method: "google",
-                })
-              }
-            >
-              <Chrome className="h-4 w-4" aria-hidden /> Continue with Google
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full justify-center"
-              onClick={() => setMode("email")}
-            >
-              <Mail className="h-4 w-4" aria-hidden /> Continue with college email
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full justify-center"
-              onClick={() => setMode("phone")}
-            >
-              <Phone className="h-4 w-4" aria-hidden /> Continue with phone
-            </Button>
-            <DemoNote>
-              Prototype login: no passwords are used and nothing is sent to a server. Real
-              authentication must be handled by a secure backend.
-            </DemoNote>
-          </>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error ? (
+          <div className="flex items-start gap-2.5 rounded-xl border border-destructive/20 bg-destructive/10 p-3.5 text-xs text-destructive">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <span>{error}</span>
+          </div>
         ) : null}
 
-        {mode === "email" ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              submitEmail();
-            }}
-            className="space-y-4"
-          >
-            <Field label="College email" htmlFor="login-email" error={error} required>
-              <Input
-                id="login-email"
-                type="email"
-                placeholder="you@college.ac.in"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-              />
-            </Field>
-            <Button type="submit" size="lg" className="w-full">
-              Continue
-            </Button>
-            <button
-              type="button"
-              onClick={() => setMode("choose")}
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              ← Back to other options
-            </button>
-          </form>
-        ) : null}
-
-        {mode === "phone" ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              submitPhone();
-            }}
-            className="space-y-4"
-          >
-            <Field
-              label="Mobile number"
-              htmlFor="login-phone"
-              error={error}
-              hint="We never share your number publicly."
+        <Field label="Username or Email" htmlFor="login-identifier" required>
+          <div className="relative">
+            <Input
+              id="login-identifier"
+              type="text"
+              placeholder="username or you@college.ac.in"
+              value={login}
+              onChange={(e) => setLogin(e.target.value)}
+              autoComplete="username"
+              disabled={submitting}
+              className="pl-9"
               required
-            >
-              <Input
-                id="login-phone"
-                type="tel"
-                inputMode="numeric"
-                placeholder="98XXXXXX21"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                autoComplete="tel"
-              />
-            </Field>
-            <Button type="submit" size="lg" className="w-full">
-              Continue
-            </Button>
+            />
+            <User
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+          </div>
+        </Field>
+
+        <Field label="Password" htmlFor="login-password" required>
+          <div className="relative">
+            <Input
+              id="login-password"
+              type={showPassword ? "text" : "password"}
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              disabled={submitting}
+              className="pl-9 pr-10"
+              required
+            />
+            <Lock
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
             <button
               type="button"
-              onClick={() => setMode("choose")}
-              className="text-sm text-muted-foreground hover:text-foreground"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              tabIndex={-1}
+              aria-label={showPassword ? "Hide password" : "Show password"}
             >
-              ← Back to other options
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
-          </form>
-        ) : null}
-      </div>
+          </div>
+        </Field>
+
+        <Button type="submit" size="lg" className="w-full justify-center" disabled={submitting}>
+          {submitting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Signing in...
+            </>
+          ) : (
+            "Log in"
+          )}
+        </Button>
+      </form>
     </AuthLayout>
   );
 }

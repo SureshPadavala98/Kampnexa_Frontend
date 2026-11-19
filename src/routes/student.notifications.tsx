@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Bell, CheckCheck, Trash2, FileText, Store, ShieldCheck, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Bell, CheckCheck, Trash2, FileText, Store, ShieldCheck, Sparkles, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/PageContainer";
 import { Card } from "@/components/ui/kampnexa-badge";
 import { Button } from "@/components/ui/kampnexa-button";
@@ -8,10 +8,11 @@ import { Tabs } from "@/components/ui/kampnexa-tabs";
 import { EmptyState } from "@/components/EmptyState";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import {
+  getNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
   deleteNotification,
-} from "@/services/store";
+} from "@/services/notificationService";
 import { formatDate } from "@/utils/format";
 import type { NotificationType } from "@/data/types";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,18 @@ type TabFilter = "all" | "unread";
 function NotificationsPage() {
   const state = useKampnexa();
   const [activeTab, setActiveTab] = useState<TabFilter>("all");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    getNotifications().finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const unreadCount = state.notifications.filter((n) => !n.read).length;
   const filtered =
@@ -72,7 +85,12 @@ function NotificationsPage() {
         onChange={setActiveTab}
       />
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+          <Loader2 className="h-7 w-7 animate-spin text-primary" />
+          <p className="mt-2 text-sm">Loading notifications...</p>
+        </div>
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={Bell}
           title={activeTab === "unread" ? "No unread notifications" : "No notifications yet"}

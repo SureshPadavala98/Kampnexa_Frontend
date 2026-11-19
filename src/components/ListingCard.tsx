@@ -28,6 +28,7 @@ export function ListingCard({
         <ListingImageTile
           category={listing.category}
           title={listing.title}
+          imageUrl={listing.images?.[0]}
           className="h-40 w-full"
         />
       </Link>
@@ -68,7 +69,11 @@ export function ListingCard({
           <span className="inline-flex items-center gap-1">
             <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="truncate">
-              {collegeShortName(collegeById(listing.collegeId)?.name ?? "")} · {listing.city}
+              {collegeShortName(collegeById(listing.collegeId)?.name ?? "")
+                ? `${collegeShortName(collegeById(listing.collegeId)?.name ?? "")} · ${listing.city}`
+                : listing.city
+                  ? `${listing.city}${listing.state ? ", " + listing.state : ""}`
+                  : "Campus"}
             </span>
           </span>
           <span className="inline-flex items-center gap-1">

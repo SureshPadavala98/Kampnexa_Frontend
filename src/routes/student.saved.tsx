@@ -1,15 +1,26 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Bookmark, Store, BriefcaseBusiness, Trash2 } from "lucide-react";
+import { Bookmark, Store, BriefcaseBusiness, BookmarkCheck, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/PageContainer";
 import { Tabs } from "@/components/ui/kampnexa-tabs";
 import { ListingCard } from "@/components/ListingCard";
 import { OpportunityCard } from "@/components/OpportunityCard";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/ui/kampnexa-badge";
-import { listingById, toggleSaveListing } from "@/services/marketplaceService";
-import { opportunityById, toggleSaveOpportunity } from "@/services/opportunityService";
+import {
+  backendProductToListing,
+  getSavedProducts,
+  listingById,
+  toggleSaveListing,
+} from "@/services/marketplaceService";
+import {
+  opportunityById,
+  toggleSaveOpportunity,
+  getSavedOpportunities,
+} from "@/services/opportunityService";
+import { backendOpportunityToFrontend } from "@/types/opportunity";
+import type { Listing, Opportunity } from "@/data/types";
 import { useKampnexa } from "@/hooks/useKampnexa";
 
 export const Route = createFileRoute("/student/saved")({
@@ -36,9 +47,71 @@ type TabValue = "listings" | "opportunities";
 function SavedPage() {
   const state = useKampnexa();
   const [tab, setTab] = useState<TabValue>("listings");
+  const [backendSavedListings, setBackendSavedListings] = useState<Listing[]>([]);
+  const [backendSavedOpps, setBackendSavedOpps] = useState<Opportunity[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  const listings = state.savedListings.map(listingById).filter((l) => l != null);
-  const opportunities = state.savedOpportunities.map(opportunityById).filter((o) => o != null);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+
+    if (tab === "listings") {
+      getSavedProducts()
+        .then((res) => {
+          if (!active) return;
+          const mapped = res.results.map(backendProductToListing);
+          setBackendSavedListings(mapped);
+        })
+        .catch(() => {
+          // Fall back gracefully
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    } else {
+      getSavedOpportunities()
+        .then((res) => {
+          if (!active) return;
+          const mapped = res.results.map(backendOpportunityToFrontend);
+          setBackendSavedOpps(mapped);
+        })
+        .catch(() => {
+          // Fall back gracefully
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [tab]);
+
+  // Combine live backend saved items with local fallback
+  const localListings = state.savedListings
+    .map(listingById)
+    .filter((l): l is Listing => l != null);
+  const displayListings =
+    backendSavedListings.length > 0 ? backendSavedListings : localListings;
+
+  const localOpps = state.savedOpportunities
+    .map(opportunityById)
+    .filter((o): o is Opportunity => o != null);
+  const displayOpportunities =
+    backendSavedOpps.length > 0 ? backendSavedOpps : localOpps;
+
+  const handleToggleSaveListing = async (id: string) => {
+    await toggleSaveListing(id);
+    setBackendSavedListings((prev) => prev.filter((item) => item.id !== id));
+    toast.info("Removed from saved.");
+  };
+
+  const handleToggleSaveOpportunity = async (id: string) => {
+    await toggleSaveOpportunity(id);
+    setBackendSavedOpps((prev) => prev.filter((item) => item.id !== id));
+    toast.info("Removed from saved.");
+  };
 
   return (
     <div className="space-y-6">
@@ -49,15 +122,20 @@ function SavedPage() {
 
       <Tabs
         items={[
-          { value: "listings", label: "Products", count: listings.length },
-          { value: "opportunities", label: "Opportunities", count: opportunities.length },
+          { value: "listings", label: "Products", count: displayListings.length },
+          { value: "opportunities", label: "Opportunities", count: displayOpportunities.length },
         ]}
         value={tab}
         onChange={setTab}
       />
 
-      {tab === "listings" ? (
-        listings.length === 0 ? (
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+          <Loader2 className="h-7 w-7 animate-spin text-primary" />
+          <p className="mt-2 text-sm">Loading your saved items...</p>
+        </div>
+      ) : tab === "listings" ? (
+        displayListings.length === 0 ? (
           <EmptyState
             icon={Store}
             title="No saved products"
@@ -67,21 +145,18 @@ function SavedPage() {
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {listings.map((l) => (
+            {displayListings.map((l) => (
               <div key={l.id} className="relative">
                 <ListingCard
                   listing={l}
                   saved
-                  onToggleSave={() => {
-                    toggleSaveListing(l.id);
-                    toast.info("Removed from saved.");
-                  }}
+                  onToggleSave={() => handleToggleSaveListing(l.id)}
                 />
               </div>
             ))}
           </div>
         )
-      ) : opportunities.length === 0 ? (
+      ) : displayOpportunities.length === 0 ? (
         <EmptyState
           icon={BriefcaseBusiness}
           title="No saved opportunities"
@@ -91,15 +166,12 @@ function SavedPage() {
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {opportunities.map((o) => (
+          {displayOpportunities.map((o) => (
             <div key={o.id} className="relative">
               <OpportunityCard
                 opportunity={o}
                 saved
-                onToggleSave={() => {
-                  toggleSaveOpportunity(o.id);
-                  toast.info("Removed from saved.");
-                }}
+                onToggleSave={() => handleToggleSaveOpportunity(o.id)}
               />
             </div>
           ))}
@@ -107,11 +179,11 @@ function SavedPage() {
       )}
 
       <Card className="flex items-start gap-3 p-4 text-xs text-muted-foreground">
-        <Trash2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        <BookmarkCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
         <span>
-          Saved items are stored locally in this prototype. Want recommendations?{" "}
-          <Link to="/student/notifications" className="font-medium text-primary hover:underline">
-            Check your notifications
+          Saved items are synchronized with your Kampnexa account across devices. Want career recommendations?{" "}
+          <Link to="/student/opportunities" className="font-medium text-primary hover:underline">
+            Explore active opportunities
           </Link>
           .
         </span>

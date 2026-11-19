@@ -1,23 +1,25 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ImagePlus, Trash2, ArrowLeft } from "lucide-react";
+import { ImagePlus, Trash2, ArrowLeft, Loader2, AlertCircle, Building2 } from "lucide-react";
 import { PageContainer } from "@/components/PageContainer";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input, Select, Textarea } from "@/components/ui/kampnexa-input";
-import { CollegeSelector } from "@/components/CollegeSelector";
-import { DemoNote } from "@/components/StatusBadges";
 import {
-  LISTING_CATEGORIES,
   CONDITIONS,
-  type ListingCategory,
-  type ProductCondition,
   type ContactPreference,
+  type ProductCondition,
 } from "@/data/types";
-import { collegeById } from "@/data/colleges";
-import { createListing } from "@/services/marketplaceService";
-import { useKampnexa } from "@/hooks/useKampnexa";
+import {
+  createProduct,
+  getCategories,
+} from "@/services/marketplaceService";
+import { getStudentProfile } from "@/services/profileService";
+import type { BackendCategory } from "@/types/marketplace";
+import { toBackendCondition, toBackendContactPref } from "@/types/marketplace";
+import type { StudentProfileData } from "@/types/student";
 import { formatINR } from "@/utils/format";
+import { ApiError } from "@/lib/apiClient";
 
 export const Route = createFileRoute("/student/sell")({
   head: () => ({
@@ -40,7 +42,7 @@ export const Route = createFileRoute("/student/sell")({
 
 interface FormState {
   title: string;
-  category: ListingCategory | "";
+  categoryId: string;
   price: string;
   condition: ProductCondition | "";
   description: string;
@@ -51,27 +53,52 @@ interface FormState {
 
 function SellPage() {
   const navigate = useNavigate();
-  const state = useKampnexa();
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const [categories, setCategories] = useState<BackendCategory[]>([]);
+  const [profile, setProfile] = useState<StudentProfileData | null>(null);
+  const [loadingInitial, setLoadingInitial] = useState(true);
+
   const [form, setForm] = useState<FormState>({
     title: "",
-    category: "",
+    categoryId: "",
     price: "",
-    condition: "",
+    condition: "good",
     description: "",
     contactPreference: "in-app",
     negotiable: true,
     agreeRules: false,
   });
-  const [sel, setSel] = useState({
-    state: (state.collegeId && collegeById(state.collegeId)?.state) || "",
-    city: (state.collegeId && collegeById(state.collegeId)?.city) || "",
-    collegeId: state.collegeId ?? "",
-  });
+
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageMeta, setImageMeta] = useState<string>("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      getCategories().catch(() => []),
+      getStudentProfile().catch(() => null),
+    ])
+      .then(([cats, prof]) => {
+        if (!active) return;
+        setCategories(cats);
+        if (cats.length > 0 && !form.categoryId) {
+          setForm((f) => ({ ...f, categoryId: cats[0].id }));
+        }
+        setProfile(prof);
+      })
+      .finally(() => {
+        if (active) setLoadingInitial(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const onPickImage = (file: File | undefined) => {
     if (!file) return;
@@ -79,53 +106,85 @@ function SellPage() {
       toast.error("Please choose an image file (JPG, PNG or WebP).");
       return;
     }
-    if (file.size > 3 * 1024 * 1024) {
-      toast.error("Image is larger than 3 MB. Please choose a smaller one.");
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image is larger than 5 MB. Please choose a smaller one.");
       return;
     }
+
+    setImageFile(file);
+    setImageMeta(`${file.name} · ${Math.round(file.size / 1024)} KB`);
+
     const reader = new FileReader();
     reader.onload = () => {
       setImagePreview(reader.result as string);
-      setImageMeta(`${file.name} · ${Math.round(file.size / 1024)} KB`);
     };
     reader.readAsDataURL(file);
   };
 
-  const submit = () => {
+  const submit = async () => {
     const errs: Record<string, string> = {};
     if (form.title.trim().length < 5)
       errs.title = "Give the listing a clear title (at least 5 characters).";
-    if (!form.category) errs.category = "Choose a category.";
+    if (!form.categoryId) errs.category = "Choose a category.";
     const price = Number(form.price);
     if (!form.price || Number.isNaN(price) || price <= 0)
       errs.price = "Enter a price greater than ₹0.";
     if (price > 10_000_000) errs.price = "That price looks too high — please double-check.";
     if (!form.condition) errs.condition = "Choose the product condition.";
-    if (form.description.trim().length < 20)
-      errs.description = "Describe the item in at least 20 characters.";
-    if (!sel.collegeId) errs.collegeId = "Select the college where buyers can pick it up.";
+    if (form.description.trim().length < 15)
+      errs.description = "Describe the item in at least 15 characters.";
     if (!form.agreeRules) errs.agreeRules = "Please agree to the marketplace rules.";
+
     setErrors(errs);
+    setServerError("");
     if (Object.keys(errs).length > 0) return;
 
+    if (!profile?.college) {
+      toast.error("Please select a college in your profile before listing a product.");
+      return;
+    }
+
     setSubmitting(true);
-    const listing = createListing({
-      title: form.title.trim(),
-      category: form.category as ListingCategory,
-      price,
-      condition: form.condition as ProductCondition,
-      description: form.description.trim(),
-      collegeId: sel.collegeId,
-      contactPreference: form.contactPreference,
-      negotiable: form.negotiable,
-      images: imagePreview ? [imagePreview] : undefined,
-    });
-    setSubmitting(false);
-    toast.success(
-      `Listing “${listing.title}” created locally (${formatINR(price)}). Nothing was sent to a server in this prototype.`,
-    );
-    navigate({ to: "/student/marketplace/$listingId", params: { listingId: listing.id } });
+    try {
+      const created = await createProduct({
+        title: form.title.trim(),
+        category_id: form.categoryId,
+        price,
+        condition: toBackendCondition(form.condition as ProductCondition),
+        description: form.description.trim(),
+        is_negotiable: form.negotiable,
+        contact_preference: toBackendContactPref(form.contactPreference),
+        is_rules_accepted: true,
+        image: imageFile,
+      });
+
+      toast.success(`Listing “${created.title}” published successfully on Kampnexa!`);
+      navigate({
+        to: "/student/marketplace/$listingId",
+        params: { listingId: created.id },
+      });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setServerError(err.message || "Failed to publish listing. Please check your details.");
+      } else {
+        setServerError("An unexpected error occurred while publishing the listing.");
+      }
+      toast.error("Could not create listing. Review fields and try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  if (loadingInitial) {
+    return (
+      <PageContainer className="max-w-3xl py-20 text-center">
+        <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
+        <p className="mt-3 text-sm text-muted-foreground">Preparing sell listing form...</p>
+      </PageContainer>
+    );
+  }
+
+  const hasCollege = Boolean(profile?.college);
 
   return (
     <PageContainer className="max-w-3xl">
@@ -141,6 +200,25 @@ function SellPage() {
         Good listings sell fast: clear title, honest condition and a fair price.
       </p>
 
+      {!hasCollege && (
+        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4 text-warning-foreground">
+          <AlertCircle className="h-5 w-5 shrink-0 text-warning mt-0.5" />
+          <div className="text-sm">
+            <p className="font-semibold text-foreground">Campus affiliation required</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Buyers need to know which college campus you're listing from. Please complete your college
+              verification before listing products.
+            </p>
+            <Link
+              to="/verify-college"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+            >
+              <Building2 className="h-3.5 w-3.5" /> Set your college
+            </Link>
+          </div>
+        </div>
+      )}
+
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -149,6 +227,12 @@ function SellPage() {
         className="mt-8 space-y-5"
         noValidate
       >
+        {serverError && (
+          <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive">
+            {serverError}
+          </div>
+        )}
+
         <Field
           label="Product title"
           htmlFor="sell-title"
@@ -160,6 +244,7 @@ function SellPage() {
             id="sell-title"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
+            disabled={submitting}
           />
         </Field>
 
@@ -167,13 +252,14 @@ function SellPage() {
           <Field label="Category" htmlFor="sell-category" error={errors.category} required>
             <Select
               id="sell-category"
-              value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value as ListingCategory })}
+              value={form.categoryId}
+              onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+              disabled={submitting}
             >
               <option value="">Select category</option>
-              {LISTING_CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
                 </option>
               ))}
             </Select>
@@ -183,8 +269,8 @@ function SellPage() {
               id="sell-condition"
               value={form.condition}
               onChange={(e) => setForm({ ...form, condition: e.target.value as ProductCondition })}
+              disabled={submitting}
             >
-              <option value="">Select condition</option>
               {CONDITIONS.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
@@ -201,6 +287,7 @@ function SellPage() {
             value={form.price}
             onChange={(e) => setForm({ ...form, price: e.target.value.replace(/[^\d]/g, "") })}
             placeholder="450"
+            disabled={submitting}
           />
         </Field>
 
@@ -208,34 +295,34 @@ function SellPage() {
           label="Description"
           htmlFor="sell-description"
           error={errors.description}
-          hint="Include how long you used it, any defects, what's included, and a pickup spot."
+          hint="Include how long you used it, any defects, what's included, and a convenient campus meetup spot."
           required
         >
           <Textarea
             id="sell-description"
+            rows={4}
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
+            disabled={submitting}
           />
         </Field>
 
-        <div>
-          <p className="text-sm font-medium text-foreground">College (pickup location)</p>
-          <div className="mt-1.5">
-            <CollegeSelector
-              state={sel.state}
-              city={sel.city}
-              collegeId={sel.collegeId}
-              onChange={setSel}
-              errors={{ collegeId: errors.collegeId }}
-            />
+        {profile?.college && (
+          <div className="rounded-xl border border-border bg-secondary/30 p-3 text-xs text-muted-foreground flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-primary shrink-0" />
+            <span>
+              Pickup location will be listed as:{" "}
+              <strong className="text-foreground">{profile.college.name}</strong> ({profile.college.city},{" "}
+              {profile.college.state})
+            </span>
           </div>
-        </div>
+        )}
 
-        {/* Image upload preview — local only */}
+        {/* Real Image upload */}
         <div className="rounded-2xl border border-dashed border-border bg-secondary/40 p-4">
-          <p className="text-sm font-medium text-foreground">Product image (optional)</p>
+          <p className="text-sm font-medium text-foreground">Product photo</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            JPG, PNG or WebP up to 3 MB. The preview stays on this device in the prototype.
+            JPG, PNG or WebP up to 5 MB. A clear photo helps your item sell faster.
           </p>
           <input
             ref={fileRef}
@@ -244,6 +331,7 @@ function SellPage() {
             className="hidden"
             onChange={(e) => onPickImage(e.target.files?.[0])}
             aria-label="Choose product image"
+            disabled={submitting}
           />
           <div className="mt-3 flex items-center gap-4">
             {imagePreview ? (
@@ -258,21 +346,29 @@ function SellPage() {
               </span>
             )}
             <div className="space-y-1.5">
-              <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}>
-                Choose image
+              <Button
+                size="sm"
+                variant="outline"
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={submitting}
+              >
+                {imagePreview ? "Change photo" : "Upload photo"}
               </Button>
               {imageMeta ? <p className="text-xs text-muted-foreground">{imageMeta}</p> : null}
               {imagePreview ? (
                 <button
                   type="button"
                   onClick={() => {
+                    setImageFile(null);
                     setImagePreview(null);
                     setImageMeta("");
                     if (fileRef.current) fileRef.current.value = "";
                   }}
                   className="flex items-center gap-1 text-xs text-destructive hover:underline"
+                  disabled={submitting}
                 >
-                  <Trash2 className="h-3 w-3" aria-hidden /> Remove image
+                  <Trash2 className="h-3 w-3" aria-hidden /> Remove photo
                 </button>
               ) : null}
             </div>
@@ -283,7 +379,7 @@ function SellPage() {
           <Field
             label="Contact preference"
             htmlFor="sell-contact"
-            hint="How buyers can reach you. In-app keeps your details private."
+            hint="How buyers can reach you. In-app chat keeps your contact details protected."
           >
             <Select
               id="sell-contact"
@@ -291,19 +387,21 @@ function SellPage() {
               onChange={(e) =>
                 setForm({ ...form, contactPreference: e.target.value as ContactPreference })
               }
+              disabled={submitting}
             >
               <option value="in-app">In-app chat (recommended)</option>
               <option value="phone">Phone number</option>
               <option value="email">Email address</option>
             </Select>
           </Field>
-          <div className="flex items-end">
-            <label className="flex items-center gap-2 text-sm text-foreground">
+          <div className="flex items-end pb-3">
+            <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
               <input
                 type="checkbox"
                 checked={form.negotiable}
                 onChange={(e) => setForm({ ...form, negotiable: e.target.checked })}
                 className="h-4 w-4 rounded border-input accent-[var(--primary)]"
+                disabled={submitting}
               />
               Price is negotiable
             </label>
@@ -311,12 +409,13 @@ function SellPage() {
         </div>
 
         <div>
-          <label className="flex items-start gap-2 text-sm text-foreground">
+          <label className="flex items-start gap-2 text-sm text-foreground cursor-pointer">
             <input
               type="checkbox"
               checked={form.agreeRules}
               onChange={(e) => setForm({ ...form, agreeRules: e.target.checked })}
               className="mt-0.5 h-4 w-4 rounded border-input accent-[var(--primary)]"
+              disabled={submitting}
             />
             <span>
               I agree to the marketplace rules: honest descriptions, legal items only, on-campus
@@ -328,13 +427,19 @@ function SellPage() {
           ) : null}
         </div>
 
-        <DemoNote>
-          Submitting here only saves the listing to your local demo state — it is not published to
-          other students and not sent to a server.
-        </DemoNote>
-
-        <Button type="submit" size="lg" disabled={submitting} className="w-full sm:w-auto">
-          Submit listing
+        <Button
+          type="submit"
+          size="lg"
+          disabled={submitting || !hasCollege}
+          className="w-full sm:w-auto"
+        >
+          {submitting ? (
+            <span className="flex items-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin" /> Publishing listing...
+            </span>
+          ) : (
+            "Publish listing"
+          )}
         </Button>
       </form>
     </PageContainer>

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard,
@@ -15,7 +16,9 @@ import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
 import { VerificationBadge } from "@/components/StatusBadges";
 import { useKampnexa } from "@/hooks/useKampnexa";
-import { signOut } from "@/services/authService";
+import { logoutUser, getCurrentUser } from "@/services/authService";
+import { getNotifications } from "@/services/notificationService";
+import { isAuthenticated } from "@/lib/apiClient";
 import { collegeById, collegeShortName } from "@/data/colleges";
 import { initialsOf } from "@/utils/format";
 import { cn } from "@/lib/utils";
@@ -45,11 +48,25 @@ export function StudentLayout() {
   const navigate = useNavigate();
   const unread = state.notifications.filter((n) => !n.read).length;
   const college = state.collegeId ? collegeById(state.collegeId) : null;
-  const name = state.profile?.fullName || state.user?.name || "Student";
+  const name = state.profile?.fullName || state.user?.name || state.user?.username || "Student";
 
-  const handleSignOut = () => {
-    signOut();
-    toast.info("Signed out of the demo session.");
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      if (!isAuthenticated()) {
+        toast.error("Please log in to access your student portal.");
+        navigate({ to: "/login", search: { redirect: window.location.pathname } });
+      } else {
+        if (!state.user) {
+          getCurrentUser();
+        }
+        getNotifications().catch(() => null);
+      }
+    }
+  }, [navigate, state.user]);
+
+  const handleSignOut = async () => {
+    await logoutUser();
+    toast.info("Signed out successfully.");
     navigate({ to: "/" });
   };
 

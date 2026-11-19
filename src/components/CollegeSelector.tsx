@@ -1,8 +1,10 @@
-import { useMemo } from "react";
-import { COLLEGES, citiesForState, collegesForStateCity, statesOfIndia } from "@/data/colleges";
+import { useEffect, useMemo, useState } from "react";
+import { getColleges, extractStates, extractCitiesForState } from "@/services/collegeService";
+import type { College } from "@/types/student";
+import { COLLEGES as fallbackColleges } from "@/data/colleges";
 import { Field, Select } from "@/components/ui/kampnexa-input";
 
-/** Cascading state → city → college selector backed by the mock directory. */
+/** Cascading state → city → college selector backed by the Django backend with fallback. */
 export function CollegeSelector({
   state,
   city,
@@ -16,10 +18,33 @@ export function CollegeSelector({
   onChange: (next: { state: string; city: string; collegeId: string }) => void;
   errors?: { state?: string; city?: string; collegeId?: string };
 }) {
-  const cities = useMemo(() => (state ? citiesForState(state) : []), [state]);
-  const colleges = useMemo(
-    () => (state && city ? collegesForStateCity(state, city) : []),
-    [state, city],
+  const [colleges, setColleges] = useState<College[]>(fallbackColleges);
+
+  useEffect(() => {
+    let mounted = true;
+    getColleges()
+      .then((list) => {
+        if (mounted && list && list.length > 0) {
+          setColleges(list);
+        }
+      })
+      .catch(() => {
+        // Fallback already set
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const states = useMemo(() => extractStates(colleges), [colleges]);
+  const cities = useMemo(
+    () => (state ? extractCitiesForState(colleges, state) : []),
+    [colleges, state],
+  );
+  const availableColleges = useMemo(
+    () => (state && city ? colleges.filter((c) => c.state === state && c.city === city) : []),
+    [colleges, state, city],
   );
 
   return (
@@ -31,13 +56,14 @@ export function CollegeSelector({
           onChange={(e) => onChange({ state: e.target.value, city: "", collegeId: "" })}
         >
           <option value="">Select state</option>
-          {statesOfIndia().map((s) => (
+          {states.map((s) => (
             <option key={s} value={s}>
               {s}
             </option>
           ))}
         </Select>
       </Field>
+
       <Field label="City" htmlFor="college-city" error={errors?.city} required>
         <Select
           id="college-city"
@@ -53,6 +79,7 @@ export function CollegeSelector({
           ))}
         </Select>
       </Field>
+
       <Field label="College" htmlFor="college-id" error={errors?.collegeId} required>
         <Select
           id="college-id"
@@ -61,9 +88,9 @@ export function CollegeSelector({
           onChange={(e) => onChange({ state, city, collegeId: e.target.value })}
         >
           <option value="">Select college</option>
-          {colleges.map((c) => (
+          {availableColleges.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name}
+              {c.name} {c.short_name ? `(${c.short_name})` : ""}
             </option>
           ))}
         </Select>
@@ -72,4 +99,4 @@ export function CollegeSelector({
   );
 }
 
-export { COLLEGES };
+export { fallbackColleges as COLLEGES };

@@ -1,12 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Mail, Phone, Chrome } from "lucide-react";
+import { Eye, EyeOff, Lock, User, Mail, Phone, AlertCircle, Loader2 } from "lucide-react";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input } from "@/components/ui/kampnexa-input";
-import { DemoNote } from "@/components/StatusBadges";
-import { signInDemo } from "@/services/authService";
+import { registerUser } from "@/services/authService";
+import { ApiError } from "@/lib/apiClient";
 
 export const Route = createFileRoute("/signup")({
   head: () => ({
@@ -27,46 +27,122 @@ export const Route = createFileRoute("/signup")({
   component: SignupPage,
 });
 
-type Mode = "choose" | "email" | "phone";
+interface FormErrors {
+  username?: string;
+  name?: string;
+  email?: string;
+  phone_number?: string;
+  password?: string;
+  password_confirm?: string;
+  general?: string;
+}
 
 function SignupPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<Mode>("choose");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [errors, setErrors] = useState<{ name?: string; email?: string; phone?: string }>({});
+  const [formData, setFormData] = useState({
+    username: "",
+    name: "",
+    email: "",
+    phone_number: "",
+    password: "",
+    password_confirm: "",
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [submitting, setSubmitting] = useState(false);
 
-  const next = (opts: {
-    name: string;
-    email: string;
-    phone?: string;
-    method: "google" | "email" | "phone";
-  }) => {
-    signInDemo(opts);
-    toast.success("Account created in demo mode. Next: verify your college.");
-    navigate({ to: "/verify-college" });
+  const handleChange = (field: keyof typeof formData) => (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    setFormData((prev) => ({ ...prev, [field]: e.target.value }));
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
   };
 
-  const submit = () => {
-    const errs: typeof errors = {};
-    if (mode !== "phone" && name.trim().length < 3) errs.name = "Please enter your full name.";
-    if (mode === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      errs.email = "Enter a valid email address.";
-    if (mode === "phone" && !/^[6-9]\d{9}$/.test(phone.replace(/\s/g, "")))
-      errs.phone = "Enter a valid 10-digit Indian mobile number.";
-    setErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+  const validate = (): boolean => {
+    const errs: FormErrors = {};
+    const username = formData.username.trim();
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const phone = formData.phone_number.trim();
 
-    if (mode === "email") {
-      next({ name: name.trim(), email, method: "email" });
-    } else if (mode === "phone") {
-      next({
-        name: name.trim() || "Student",
-        email: `${phone}@demo.kampnexa.in`,
-        phone,
-        method: "phone",
+    if (!name || name.length < 2) {
+      errs.name = "Please enter your full name.";
+    }
+
+    if (!username || username.length < 3) {
+      errs.username = "Username must be at least 3 characters.";
+    } else if (!/^[a-zA-Z0-9_.-]+$/.test(username)) {
+      errs.username = "Username may only contain letters, numbers, underscores, dots, or dashes.";
+    }
+
+    if (!email) {
+      errs.email = "Please enter your college or personal email address.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errs.email = "Please enter a valid email address.";
+    }
+
+    if (phone && !/^[0-9+ -]{8,15}$/.test(phone)) {
+      errs.phone_number = "Please enter a valid phone number.";
+    }
+
+    if (!formData.password) {
+      errs.password = "Password is required.";
+    } else if (formData.password.length < 8) {
+      errs.password = "Password must be at least 8 characters long.";
+    }
+
+    if (!formData.password_confirm) {
+      errs.password_confirm = "Please confirm your password.";
+    } else if (formData.password !== formData.password_confirm) {
+      errs.password_confirm = "Passwords do not match.";
+    }
+
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    setSubmitting(true);
+    setErrors({});
+
+    try {
+      await registerUser({
+        username: formData.username.trim(),
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone_number: formData.phone_number.trim() || undefined,
+        password: formData.password,
+        password_confirm: formData.password_confirm,
+        role: "STUDENT",
       });
+
+      toast.success("Account created successfully! Next, verify your college.");
+      navigate({ to: "/verify-college" });
+    } catch (err) {
+      if (err instanceof ApiError && err.data.errors) {
+        const fieldErrors: FormErrors = {};
+        for (const [key, val] of Object.entries(err.data.errors)) {
+          const msg = Array.isArray(val) ? val.join(" ") : String(val);
+          if (key in formData) {
+            fieldErrors[key as keyof FormErrors] = msg;
+          } else {
+            fieldErrors.general = fieldErrors.general ? `${fieldErrors.general} ${msg}` : msg;
+          }
+        }
+        setErrors(fieldErrors);
+      } else if (err instanceof ApiError) {
+        setErrors({ general: err.message });
+      } else {
+        setErrors({ general: "Failed to create account. Please check your network and try again." });
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -86,109 +162,179 @@ function SignupPage() {
         </>
       }
     >
-      <div className="space-y-4">
-        {mode === "choose" ? (
-          <>
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full justify-center"
-              onClick={() =>
-                next({ name: "Demo Student", email: "demo.student@kampnexa.in", method: "google" })
-              }
-            >
-              <Chrome className="h-4 w-4" aria-hidden /> Sign up with Google
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full justify-center"
-              onClick={() => setMode("email")}
-            >
-              <Mail className="h-4 w-4" aria-hidden /> Sign up with college email
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full justify-center"
-              onClick={() => setMode("phone")}
-            >
-              <Phone className="h-4 w-4" aria-hidden /> Sign up with phone
-            </Button>
-            <DemoNote>
-              Prototype signup: accounts are created locally on this device only. No passwords are
-              stored and no data leaves your browser.
-            </DemoNote>
-          </>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {errors.general ? (
+          <div className="flex items-start gap-2.5 rounded-xl border border-destructive/20 bg-destructive/10 p-3.5 text-xs text-destructive">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <span>{errors.general}</span>
+          </div>
         ) : null}
 
-        {mode !== "choose" ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit();
-            }}
-            className="space-y-4"
-          >
-            {mode === "email" ? (
-              <>
-                <Field label="Full name" htmlFor="signup-name" error={errors.name} required>
-                  <Input
-                    id="signup-name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    autoComplete="name"
-                    placeholder="Your full name"
-                  />
-                </Field>
-                <Field label="College email" htmlFor="signup-email" error={errors.email} required>
-                  <Input
-                    id="signup-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                    placeholder="you@college.ac.in"
-                  />
-                </Field>
-              </>
-            ) : (
-              <>
-                <Field label="Full name" htmlFor="signup-name-phone" error={errors.name} required>
-                  <Input
-                    id="signup-name-phone"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    autoComplete="name"
-                    placeholder="Your full name"
-                  />
-                </Field>
-                <Field label="Mobile number" htmlFor="signup-phone" error={errors.phone} required>
-                  <Input
-                    id="signup-phone"
-                    type="tel"
-                    inputMode="numeric"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    autoComplete="tel"
-                    placeholder="98XXXXXX21"
-                  />
-                </Field>
-              </>
-            )}
-            <Button type="submit" size="lg" className="w-full">
-              Continue to college verification
-            </Button>
-            <button
-              type="button"
-              onClick={() => setMode("choose")}
-              className="text-sm text-muted-foreground hover:text-foreground"
+        <Field label="Full Name" htmlFor="signup-name" error={errors.name} required>
+          <div className="relative">
+            <Input
+              id="signup-name"
+              type="text"
+              placeholder="e.g. Rahul Sharma"
+              value={formData.name}
+              onChange={handleChange("name")}
+              autoComplete="name"
+              disabled={submitting}
+              className="pl-9"
+              required
+            />
+            <User
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+          </div>
+        </Field>
+
+        <Field label="Username" htmlFor="signup-username" error={errors.username} required>
+          <div className="relative">
+            <Input
+              id="signup-username"
+              type="text"
+              placeholder="rahul_sharma"
+              value={formData.username}
+              onChange={handleChange("username")}
+              autoComplete="username"
+              disabled={submitting}
+              className="pl-9"
+              required
+            />
+            <span
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground"
+              aria-hidden
             >
-              ← Back to other options
-            </button>
-          </form>
-        ) : null}
-      </div>
+              @
+            </span>
+          </div>
+        </Field>
+
+        <Field label="College Email" htmlFor="signup-email" error={errors.email} required>
+          <div className="relative">
+            <Input
+              id="signup-email"
+              type="email"
+              placeholder="rahul@college.ac.in"
+              value={formData.email}
+              onChange={handleChange("email")}
+              autoComplete="email"
+              disabled={submitting}
+              className="pl-9"
+              required
+            />
+            <Mail
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+          </div>
+        </Field>
+
+        <Field
+          label="Mobile Number (Optional)"
+          htmlFor="signup-phone"
+          error={errors.phone_number}
+          hint="We will not share this publicly."
+        >
+          <div className="relative">
+            <Input
+              id="signup-phone"
+              type="tel"
+              placeholder="+91 98765 43210"
+              value={formData.phone_number}
+              onChange={handleChange("phone_number")}
+              autoComplete="tel"
+              disabled={submitting}
+              className="pl-9"
+            />
+            <Phone
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+          </div>
+        </Field>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Password" htmlFor="signup-password" error={errors.password} required>
+            <div className="relative">
+              <Input
+                id="signup-password"
+                type={showPassword ? "text" : "password"}
+                placeholder="At least 8 chars"
+                value={formData.password}
+                onChange={handleChange("password")}
+                autoComplete="new-password"
+                disabled={submitting}
+                className="pl-9 pr-10"
+                required
+              />
+              <Lock
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((p) => !p)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                tabIndex={-1}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </Field>
+
+          <Field
+            label="Confirm Password"
+            htmlFor="signup-confirm-password"
+            error={errors.password_confirm}
+            required
+          >
+            <div className="relative">
+              <Input
+                id="signup-confirm-password"
+                type={showConfirmPassword ? "text" : "password"}
+                placeholder="Re-enter password"
+                value={formData.password_confirm}
+                onChange={handleChange("password_confirm")}
+                autoComplete="new-password"
+                disabled={submitting}
+                className="pl-9 pr-10"
+                required
+              />
+              <Lock
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((p) => !p)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                tabIndex={-1}
+                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          </Field>
+        </div>
+
+        <Button type="submit" size="lg" className="mt-2 w-full justify-center" disabled={submitting}>
+          {submitting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Creating account...
+            </>
+          ) : (
+            "Create student account"
+          )}
+        </Button>
+      </form>
     </AuthLayout>
   );
 }
