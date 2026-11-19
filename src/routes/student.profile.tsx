@@ -1,30 +1,34 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
-  User,
-  ShieldCheck,
-  Mail,
-  Phone,
   GraduationCap,
-  Sparkles,
   LogOut,
   RotateCcw,
-  Check,
   Plus,
   X,
+  Loader2,
+  CheckCircle2,
 } from "lucide-react";
 import { PageHeader } from "@/components/PageContainer";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input, Select } from "@/components/ui/kampnexa-input";
 import { Card } from "@/components/ui/kampnexa-badge";
-import { VerificationBadge, DemoNote } from "@/components/StatusBadges";
+import { VerificationBadge } from "@/components/StatusBadges";
 import { ConfirmDialog } from "@/components/ui/Modal";
-import { collegeById, collegeShortName } from "@/data/colleges";
 import { CollegeSelector } from "@/components/CollegeSelector";
-import { saveProfile, updatePrivacy, signOut, clearAllDemoData } from "@/services/authService";
+import { logoutUser } from "@/services/authService";
+import { clearAllDemoData } from "@/services/store";
+import {
+  getStudentProfile,
+  updateStudentProfile,
+  createSkill,
+} from "@/services/profileService";
+import type { College, Skill } from "@/types/student";
+import { ACADEMIC_YEARS } from "@/types/student";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { initialsOf } from "@/utils/format";
+import { ApiError } from "@/lib/apiClient";
 
 export const Route = createFileRoute("/student/profile")({
   head: () => ({
@@ -45,77 +49,156 @@ export const Route = createFileRoute("/student/profile")({
   component: ProfilePage,
 });
 
-const YEARS = ["1st year", "2nd year", "3rd year", "4th year", "5th year", "Postgraduate"];
-
 function ProfilePage() {
   const state = useKampnexa();
   const navigate = useNavigate();
 
-  const college = state.collegeId ? collegeById(state.collegeId) : null;
-  const currentName = state.profile?.fullName || state.user?.name || "Demo Student";
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [college, setCollege] = useState<College | null>(null);
+  const [completionPercentage, setCompletionPercentage] = useState(0);
 
   const [form, setForm] = useState({
-    fullName: currentName,
-    course: state.profile?.course || "B.Tech Computer Science",
-    year: state.profile?.year || "3rd year",
-    graduationYear: state.profile?.graduationYear || "2027",
-    contactEmail: state.profile?.contactEmail || state.user?.email || "demo.student@kampnexa.in",
-    contactPhone: state.profile?.contactPhone || state.user?.phone || "+91 98765 43210",
-    showEmail: state.profile?.showEmail ?? true,
+    fullName: state.profile?.fullName || state.user?.name || "",
+    course: state.profile?.course || "",
+    year: state.profile?.year || "",
+    graduationYear: state.profile?.graduationYear || "",
+    contactEmail: state.profile?.contactEmail || state.user?.email || "",
+    contactPhone: state.profile?.contactPhone || state.user?.phone || "",
+    showEmail: state.profile?.showEmail ?? false,
     showPhone: state.profile?.showPhone ?? false,
   });
 
-  const [skills, setSkills] = useState<string[]>(
-    state.profile?.skills && state.profile.skills.length > 0
-      ? state.profile.skills
-      : ["React", "Python", "Problem Solving", "Git"],
-  );
+  const [skills, setSkills] = useState<Skill[]>([]);
   const [newSkill, setNewSkill] = useState("");
+  const [addingSkill, setAddingSkill] = useState(false);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [editingCollege, setEditingCollege] = useState(false);
   const [selCollege, setSelCollege] = useState({
-    state: college?.state || "",
-    city: college?.city || "",
-    collegeId: state.collegeId || "",
+    state: "",
+    city: "",
+    collegeId: "",
   });
 
-  const handleAddSkill = (e: React.FormEvent) => {
+  useEffect(() => {
+    let active = true;
+    getStudentProfile()
+      .then((p) => {
+        if (!active) return;
+        setForm({
+          fullName: p.full_name || p.username || "",
+          course: p.course || "",
+          year: p.academic_year || "",
+          graduationYear: p.graduation_year ? String(p.graduation_year) : "",
+          contactEmail: p.contact_email || p.email || "",
+          contactPhone: p.contact_phone || "",
+          showEmail: p.is_contact_email_public,
+          showPhone: p.is_contact_phone_public,
+        });
+        setSkills(p.skills || []);
+        setCollege(p.college || null);
+        setCompletionPercentage(p.profile_completion_percentage || 0);
+        if (p.college) {
+          setSelCollege({
+            state: p.college.state || "",
+            city: p.college.city || "",
+            collegeId: p.college.id || "",
+          });
+        }
+      })
+      .catch(() => {
+        // Fallback to store cache if offline
+        if (!active) return;
+        if (state.profile) {
+          setSkills(
+            state.profile.skills.map((name, i) => ({ id: `temp-${i}`, name })),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAddSkill = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newSkill.trim();
-    if (trimmed && !skills.includes(trimmed)) {
-      setSkills([...skills, trimmed]);
+    if (!trimmed) return;
+    if (skills.some((s) => s.name.toLowerCase() === trimmed.toLowerCase())) {
+      toast.info("Skill is already added.");
       setNewSkill("");
-    }
-  };
-
-  const handleRemoveSkill = (skillToRemove: string) => {
-    setSkills(skills.filter((s) => s !== skillToRemove));
-  };
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (form.fullName.trim().length < 3) {
-      toast.error("Please enter a valid full name.");
       return;
     }
 
-    saveProfile({
-      fullName: form.fullName.trim(),
-      course: form.course.trim(),
-      year: form.year,
-      graduationYear: form.graduationYear,
-      skills,
-      contactEmail: form.contactEmail.trim(),
-      contactPhone: form.contactPhone.trim(),
-      showEmail: form.showEmail,
-      showPhone: form.showPhone,
-    });
-
-    toast.success("Profile changes saved to demo state.");
+    setAddingSkill(true);
+    try {
+      const created = await createSkill(trimmed);
+      setSkills((prev) => [...prev, created]);
+      setNewSkill("");
+      toast.success(`Skill "${created.name}" added.`);
+    } catch {
+      toast.error("Could not register skill. Try again.");
+    } finally {
+      setAddingSkill(false);
+    }
   };
 
-  const handleSignOut = () => {
-    signOut();
+  const handleRemoveSkill = (skillId: string) => {
+    setSkills((prev) => prev.filter((s) => s.id !== skillId));
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (form.fullName.trim().length < 3) {
+      toast.error("Please enter a valid full name (at least 3 characters).");
+      return;
+    }
+
+    const gradYearNum = form.graduationYear ? Number(form.graduationYear) : null;
+    if (gradYearNum && (gradYearNum < 2000 || gradYearNum > 2100)) {
+      toast.error("Graduation year must be between 2000 and 2100.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const validSkillIds = skills
+        .filter((s) => !s.id.startsWith("temp-"))
+        .map((s) => s.id);
+
+      const updated = await updateStudentProfile({
+        full_name: form.fullName.trim(),
+        course: form.course.trim(),
+        academic_year: form.year || undefined,
+        graduation_year: gradYearNum,
+        skill_ids: validSkillIds,
+        contact_email: form.contactEmail.trim() || undefined,
+        contact_phone: form.contactPhone.trim() || undefined,
+        is_contact_email_public: form.showEmail,
+        is_contact_phone_public: form.showPhone,
+      });
+
+      setCollege(updated.college);
+      setCompletionPercentage(updated.profile_completion_percentage);
+      setSkills(updated.skills || []);
+      toast.success("Profile changes saved successfully.");
+    } catch (err) {
+      if (err instanceof ApiError) {
+        toast.error(err.message || "Failed to update profile.");
+      } else {
+        toast.error("An error occurred while saving profile changes.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await logoutUser();
     toast.info("Signed out of session.");
     navigate({ to: "/" });
   };
@@ -123,9 +206,20 @@ function ProfilePage() {
   const handleResetData = () => {
     clearAllDemoData();
     setResetDialogOpen(false);
-    toast.success("Demo state reset to original defaults.");
+    toast.success("Local demo cache reset.");
     navigate({ to: "/" });
   };
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-muted-foreground">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="mt-3 text-sm font-medium">Loading profile information...</p>
+      </div>
+    );
+  }
+
+  const currentName = form.fullName || state.user?.name || "Student";
 
   return (
     <div className="space-y-6">
@@ -149,38 +243,45 @@ function ProfilePage() {
                   id="profile-name"
                   value={form.fullName}
                   onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                  disabled={saving}
                 />
               </Field>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Course / Branch" htmlFor="profile-course" required>
+                <Field label="Course / Branch" htmlFor="profile-course">
                   <Input
                     id="profile-course"
                     value={form.course}
                     onChange={(e) => setForm({ ...form, course: e.target.value })}
+                    disabled={saving}
+                    placeholder="e.g. B.Tech Computer Science"
                   />
                 </Field>
-                <Field label="Academic Year" htmlFor="profile-year" required>
+                <Field label="Academic Year" htmlFor="profile-year">
                   <Select
                     id="profile-year"
                     value={form.year}
                     onChange={(e) => setForm({ ...form, year: e.target.value })}
+                    disabled={saving}
                   >
-                    {YEARS.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
+                    <option value="">Select year</option>
+                    {ACADEMIC_YEARS.map((y) => (
+                      <option key={y.value} value={y.value}>
+                        {y.label}
                       </option>
                     ))}
                   </Select>
                 </Field>
               </div>
 
-              <Field label="Graduation Year" htmlFor="profile-grad" required>
+              <Field label="Graduation Year" htmlFor="profile-grad">
                 <Input
                   id="profile-grad"
                   value={form.graduationYear}
                   maxLength={4}
+                  placeholder="2027"
                   onChange={(e) => setForm({ ...form, graduationYear: e.target.value })}
+                  disabled={saving}
                 />
               </Field>
 
@@ -193,115 +294,138 @@ function ProfilePage() {
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {skills.map((s) => (
                     <span
-                      key={s}
+                      key={s.id}
                       className="inline-flex items-center gap-1 rounded-lg bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground"
                     >
-                      {s}
+                      {s.name}
                       <button
                         type="button"
-                        onClick={() => handleRemoveSkill(s)}
+                        onClick={() => handleRemoveSkill(s.id)}
                         className="rounded p-0.5 hover:bg-muted hover:text-destructive"
-                        aria-label={`Remove skill ${s}`}
+                        aria-label={`Remove skill ${s.name}`}
+                        disabled={saving}
                       >
                         <X className="h-3 w-3" />
                       </button>
                     </span>
                   ))}
+                  {skills.length === 0 && (
+                    <span className="text-xs text-muted-foreground italic">
+                      No skills added yet. Type below to add.
+                    </span>
+                  )}
                 </div>
                 <div className="mt-2 flex gap-2">
                   <Input
-                    placeholder="Add a skill (e.g. Figma, SQL, React)"
+                    placeholder="Add a skill (e.g. React, Python, UI Design)"
                     value={newSkill}
                     onChange={(e) => setNewSkill(e.target.value)}
                     className="max-w-xs"
+                    disabled={saving || addingSkill}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddSkill(e);
+                      }
+                    }}
                   />
-                  <Button type="button" variant="outline" size="sm" onClick={handleAddSkill}>
-                    <Plus className="h-4 w-4" /> Add
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAddSkill}
+                    disabled={saving || addingSkill || !newSkill.trim()}
+                  >
+                    {addingSkill ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <>
+                        <Plus className="h-4 w-4" /> Add
+                      </>
+                    )}
                   </Button>
                 </div>
               </div>
 
-              <div className="pt-2">
-                <Button type="submit">Save Profile</Button>
+              {/* Privacy & Contact Settings inside main form */}
+              <div className="pt-4 border-t border-border space-y-4">
+                <h3 className="text-base font-semibold text-foreground">
+                  Contact &amp; Privacy Preferences
+                </h3>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Contact Email" htmlFor="pref-email">
+                    <Input
+                      id="pref-email"
+                      type="email"
+                      value={form.contactEmail}
+                      onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
+                      disabled={saving}
+                    />
+                  </Field>
+                  <Field label="Contact Phone" htmlFor="pref-phone">
+                    <Input
+                      id="pref-phone"
+                      type="tel"
+                      value={form.contactPhone}
+                      onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
+                      disabled={saving}
+                    />
+                  </Field>
+                </div>
+
+                <div className="space-y-3 rounded-2xl bg-secondary/50 p-4">
+                  <label className="flex items-center justify-between text-sm cursor-pointer">
+                    <div>
+                      <span className="font-medium text-foreground">
+                        Allow buyers to contact via email
+                      </span>
+                      <p className="text-xs text-muted-foreground">
+                        Shows email on listings when contact preference is Email.
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={form.showEmail}
+                      onChange={(e) => setForm({ ...form, showEmail: e.target.checked })}
+                      className="h-4 w-4 rounded accent-[var(--primary)]"
+                      disabled={saving}
+                    />
+                  </label>
+
+                  <div className="h-px bg-border" />
+
+                  <label className="flex items-center justify-between text-sm cursor-pointer">
+                    <div>
+                      <span className="font-medium text-foreground">
+                        Allow buyers to contact via phone
+                      </span>
+                      <p className="text-xs text-muted-foreground">
+                        Shows mobile number on listings when contact preference is Phone.
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={form.showPhone}
+                      onChange={(e) => setForm({ ...form, showPhone: e.target.checked })}
+                      className="h-4 w-4 rounded accent-[var(--primary)]"
+                      disabled={saving}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="pt-3">
+                <Button type="submit" disabled={saving}>
+                  {saving ? (
+                    <span className="flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Saving changes...
+                    </span>
+                  ) : (
+                    "Save Profile Changes"
+                  )}
+                </Button>
               </div>
             </form>
-          </Card>
-
-          {/* Privacy & Contact Settings */}
-          <Card className="p-6">
-            <h2 className="text-lg font-semibold text-foreground">
-              Privacy &amp; Contact Preferences
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Control what buyers and employers see. Kampnexa masks details by default.
-            </p>
-
-            <div className="mt-6 space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Contact Email" htmlFor="pref-email">
-                  <Input
-                    id="pref-email"
-                    type="email"
-                    value={form.contactEmail}
-                    onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
-                  />
-                </Field>
-                <Field label="Contact Phone" htmlFor="pref-phone">
-                  <Input
-                    id="pref-phone"
-                    type="tel"
-                    value={form.contactPhone}
-                    onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
-                  />
-                </Field>
-              </div>
-
-              <div className="space-y-3 rounded-2xl bg-secondary/50 p-4">
-                <label className="flex items-center justify-between text-sm">
-                  <div>
-                    <span className="font-medium text-foreground">
-                      Allow buyers to contact via email
-                    </span>
-                    <p className="text-xs text-muted-foreground">
-                      Shows masked email on listings when contact preference is Email.
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={form.showEmail}
-                    onChange={(e) => {
-                      const val = e.target.checked;
-                      setForm({ ...form, showEmail: val });
-                      updatePrivacy(val, form.showPhone);
-                    }}
-                    className="h-4 w-4 rounded accent-[var(--primary)]"
-                  />
-                </label>
-
-                <div className="h-px bg-border" />
-
-                <label className="flex items-center justify-between text-sm">
-                  <div>
-                    <span className="font-medium text-foreground">
-                      Allow buyers to contact via phone
-                    </span>
-                    <p className="text-xs text-muted-foreground">
-                      Shows masked mobile number on listings when contact preference is Phone.
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={form.showPhone}
-                    onChange={(e) => {
-                      const val = e.target.checked;
-                      setForm({ ...form, showPhone: val });
-                      updatePrivacy(form.showEmail, val);
-                    }}
-                    className="h-4 w-4 rounded accent-[var(--primary)]"
-                  />
-                </label>
-              </div>
-            </div>
           </Card>
         </div>
 
@@ -313,13 +437,37 @@ function ProfilePage() {
             </span>
             <h3 className="mt-3 text-base font-semibold text-foreground">{currentName}</h3>
             <p className="text-xs text-muted-foreground">
-              {form.course} · {form.year}
+              {form.course ? form.course : "Student"}{" "}
+              {form.year ? `· ${form.year.replace("_", " ")}` : ""}
             </p>
             <div className="mt-3 flex justify-center">
-              <VerificationBadge status={state.verification} />
+              <VerificationBadge
+                status={college?.is_verified ? "verified" : state.verification || "pending"}
+              />
             </div>
 
-            <div className="mt-6 border-t border-border pt-4 text-left">
+            {/* Profile Strength Progress Bar */}
+            <div className="mt-5 text-left border-t border-border pt-4">
+              <div className="flex items-center justify-between text-xs font-semibold">
+                <span className="text-foreground flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-primary" /> Profile Strength
+                </span>
+                <span className="text-primary font-bold">{completionPercentage}%</span>
+              </div>
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-secondary">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
+                  style={{ width: `${Math.min(100, Math.max(0, completionPercentage))}%` }}
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {completionPercentage === 100
+                  ? "Great job! Your profile is 100% complete."
+                  : "Add your college, skills, and resume to reach 100%."}
+              </p>
+            </div>
+
+            <div className="mt-5 border-t border-border pt-4 text-left">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Affiliated Campus
               </p>
@@ -375,19 +523,17 @@ function ProfilePage() {
                 className="w-full justify-start text-foreground"
                 onClick={handleSignOut}
               >
-                <LogOut className="h-4 w-4" /> Sign out of demo
+                <LogOut className="h-4 w-4" /> Sign out
               </Button>
               <Button
                 variant="danger"
                 className="w-full justify-start"
                 onClick={() => setResetDialogOpen(true)}
               >
-                <RotateCcw className="h-4 w-4" /> Reset demo state
+                <RotateCcw className="h-4 w-4" /> Clear cached demo data
               </Button>
             </div>
           </Card>
-
-          <DemoNote>Profile changes are saved to your browser session localStorage.</DemoNote>
         </div>
       </div>
 
@@ -395,8 +541,8 @@ function ProfilePage() {
         open={resetDialogOpen}
         onClose={() => setResetDialogOpen(false)}
         title="Reset demo data"
-        message="This will reset all your saved items, local listings, profile changes, and demo applications to the initial template defaults."
-        confirmLabel="Reset all"
+        message="This will clear your local cached state and redirect to the homepage."
+        confirmLabel="Reset cache"
         danger
         onConfirm={handleResetData}
       />

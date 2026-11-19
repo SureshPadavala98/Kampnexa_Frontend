@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useChildMatches, Outlet } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { SlidersHorizontal, X, Store } from "lucide-react";
+import { useEffect, useState } from "react";
+import { SlidersHorizontal, X, Store, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageContainer";
 import { SearchBar } from "@/components/SearchBar";
@@ -13,18 +13,22 @@ import { SafetyNotice } from "@/components/StatusBadges";
 import {
   LISTING_CATEGORIES,
   CONDITIONS,
+  type Listing,
   type ListingCategory,
   type ProductCondition,
 } from "@/data/types";
-import { COLLEGES } from "@/data/colleges";
 import {
-  queryListings,
+  backendProductToListing,
+  getCategories,
+  getProducts,
   toggleSaveListing,
-  marketplaceStates,
-  marketplaceCities,
+  queryListings,
 } from "@/services/marketplaceService";
+import { getColleges } from "@/services/collegeService";
+import type { BackendCategory } from "@/types/marketplace";
+import { toBackendCondition } from "@/types/marketplace";
+import type { College } from "@/types/student";
 import { useKampnexa } from "@/hooks/useKampnexa";
-import { useHydrated } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/student/marketplace")({
@@ -51,10 +55,8 @@ type Sort = "newest" | "price-asc" | "price-desc";
 
 interface Filters {
   search: string;
-  category: ListingCategory | "all";
-  collegeId: string | "all";
-  city: string | "all";
-  state: string | "all";
+  category: string;
+  collegeId: string;
   minPrice: string;
   maxPrice: string;
   conditions: ProductCondition[];
@@ -65,8 +67,6 @@ const INITIAL: Filters = {
   search: "",
   category: "all",
   collegeId: "all",
-  city: "all",
-  state: "all",
   minPrice: "",
   maxPrice: "",
   conditions: [],
@@ -84,34 +84,104 @@ function MarketplaceRouteComponent() {
 }
 
 function MarketplacePage() {
-  const hydrated = useHydrated();
   const state = useKampnexa();
   const [filters, setFilters] = useState<Filters>(INITIAL);
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const result = useMemo(() => {
-    if (!hydrated) return { items: [], total: 0, hasMore: false };
-    return queryListings({
-      search: filters.search || undefined,
-      category: filters.category,
-      collegeId: filters.collegeId,
-      city: filters.city,
-      state: filters.state,
-      minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
-      maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
-      conditions: filters.conditions.length ? filters.conditions : undefined,
-      sort: filters.sort,
-      page: 1,
-      pageSize: page * PAGE_SIZE,
-    });
-  }, [filters, page, hydrated, state.myListings.length, state.savedListings.length]);
+  const [categories, setCategories] = useState<BackendCategory[]>([]);
+  const [colleges, setColleges] = useState<College[]>([]);
+
+  const [items, setItems] = useState<Listing[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  // 1. Initial metadata loading (categories and colleges)
+  useEffect(() => {
+    let active = true;
+    Promise.all([getCategories().catch(() => []), getColleges().catch(() => [])]).then(
+      ([cats, cols]) => {
+        if (!active) return;
+        if (cats && cats.length > 0) setCategories(cats);
+        if (cols && cols.length > 0) setColleges(cols);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // 2. Fetch products whenever filters or page change
+  useEffect(() => {
+    let active = true;
+    const isFirstPage = page === 1;
+
+    if (isFirstPage) {
+      setLoading(true);
+    } else {
+      setLoadingMore(true);
+    }
+
+    const conditionParam =
+      filters.conditions.length === 1 ? toBackendCondition(filters.conditions[0]) : undefined;
+
+    getProducts({
+      search: filters.search.trim() || undefined,
+      category: filters.category !== "all" ? filters.category : undefined,
+      college_id: filters.collegeId !== "all" ? filters.collegeId : undefined,
+      min_price: filters.minPrice ? Number(filters.minPrice) : undefined,
+      max_price: filters.maxPrice ? Number(filters.maxPrice) : undefined,
+      condition: conditionParam,
+      page,
+      page_size: PAGE_SIZE,
+    })
+      .then((res) => {
+        if (!active) return;
+        const mapped = res.results.map(backendProductToListing);
+
+        // Client-side sort if requested
+        if (filters.sort === "price-asc") {
+          mapped.sort((a, b) => a.price - b.price);
+        } else if (filters.sort === "price-desc") {
+          mapped.sort((a, b) => b.price - a.price);
+        }
+
+        setItems((prev) => (isFirstPage ? mapped : [...prev, ...mapped]));
+        setTotal(res.count);
+      })
+      .catch(() => {
+        // Fallback to local prototype listings if network is offline
+        if (!active) return;
+        const fallback = queryListings({
+          search: filters.search || undefined,
+          category: (filters.category !== "all" ? filters.category : "all") as ListingCategory,
+          collegeId: filters.collegeId,
+          minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
+          maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
+          conditions: filters.conditions.length ? filters.conditions : undefined,
+          sort: filters.sort,
+          page: 1,
+          pageSize: page * PAGE_SIZE,
+        });
+        setItems(fallback.items);
+        setTotal(fallback.total);
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [filters, page]);
 
   const activeFilterCount =
     (filters.category !== "all" ? 1 : 0) +
     (filters.collegeId !== "all" ? 1 : 0) +
-    (filters.city !== "all" ? 1 : 0) +
-    (filters.state !== "all" ? 1 : 0) +
     (filters.minPrice ? 1 : 0) +
     (filters.maxPrice ? 1 : 0) +
     filters.conditions.length;
@@ -147,20 +217,35 @@ function MarketplacePage() {
           >
             All
           </button>
-          {LISTING_CATEGORIES.map((c) => (
-            <button
-              key={c.value}
-              onClick={() => setFilter("category", c.value)}
-              className={cn(
-                "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                filters.category === c.value
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-secondary text-secondary-foreground hover:bg-accent",
-              )}
-            >
-              {c.label}
-            </button>
-          ))}
+          {categories.length > 0
+            ? categories.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setFilter("category", c.slug)}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                    filters.category === c.slug
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-secondary text-secondary-foreground hover:bg-accent",
+                  )}
+                >
+                  {c.name}
+                </button>
+              ))
+            : LISTING_CATEGORIES.map((c) => (
+                <button
+                  key={c.value}
+                  onClick={() => setFilter("category", c.value)}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                    filters.category === c.value
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-secondary text-secondary-foreground hover:bg-accent",
+                  )}
+                >
+                  {c.label}
+                </button>
+              ))}
         </div>
       </div>
 
@@ -170,48 +255,14 @@ function MarketplacePage() {
           value={filters.collegeId}
           onChange={(e) => setFilter("collegeId", e.target.value)}
         >
-          <option value="all">All colleges</option>
-          {COLLEGES.map((c) => (
+          <option value="all">All campuses</option>
+          {colleges.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name}
+              {c.name} ({c.city})
             </option>
           ))}
         </Select>
       </Field>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="State" htmlFor="f-state">
-          <Select
-            id="f-state"
-            value={filters.state}
-            onChange={(e) => {
-              setFilter("state", e.target.value);
-              setFilter("city", "all");
-            }}
-          >
-            <option value="all">All states</option>
-            {marketplaceStates().map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="City" htmlFor="f-city">
-          <Select
-            id="f-city"
-            value={filters.city}
-            onChange={(e) => setFilter("city", e.target.value)}
-          >
-            <option value="all">All cities</option>
-            {marketplaceCities().map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Min price (₹)" htmlFor="f-min">
@@ -274,7 +325,7 @@ function MarketplacePage() {
     <div className="space-y-6">
       <PageHeader
         title="Campus Marketplace"
-        description="Second-hand products from verified students across multiple colleges. Meet on campus, pay after inspection."
+        description="Second-hand products from verified students across Indian colleges. Meet on campus, pay after inspection."
         action={
           <Link
             to="/student/sell"
@@ -288,7 +339,7 @@ function MarketplacePage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <SearchBar
           className="flex-1"
-          placeholder="Search by title, keyword or college…"
+          placeholder="Search by title, keyword or item…"
           ariaLabel="Search marketplace"
           value={filters.search}
           onChange={(v) => setFilter("search", v)}
@@ -327,14 +378,12 @@ function MarketplacePage() {
 
         <div className="space-y-5">
           <p className="text-sm text-muted-foreground">
-            {hydrated
-              ? `${result.total} listing${result.total === 1 ? "" : "s"} found`
-              : "Loading listings…"}
+            {loading ? "Searching campus listings..." : `${total} listing${total === 1 ? "" : "s"} found`}
           </p>
 
-          {!hydrated ? (
+          {loading ? (
             <CardSkeletonGrid count={6} />
-          ) : result.items.length === 0 ? (
+          ) : items.length === 0 ? (
             <EmptyState
               icon={activeFilterCount || filters.search ? SlidersHorizontal : Store}
               title="No listings match"
@@ -356,22 +405,32 @@ function MarketplacePage() {
           ) : (
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {result.items.map((l) => (
+                {items.map((l) => (
                   <ListingCard
                     key={l.id}
                     listing={l}
                     saved={state.savedListings.includes(l.id)}
-                    onToggleSave={() => {
-                      const saved = toggleSaveListing(l.id);
-                      toast.success(saved ? "Saved to your list." : "Removed from saved.");
+                    onToggleSave={async () => {
+                      const isSaved = await toggleSaveListing(l.id);
+                      toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
                     }}
                   />
                 ))}
               </div>
-              {result.hasMore ? (
-                <div className="text-center">
-                  <Button variant="outline" onClick={() => setPage((p) => p + 1)}>
-                    Load more listings ({result.total - result.items.length} remaining)
+              {items.length < total ? (
+                <div className="text-center pt-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setPage((p) => p + 1)}
+                    disabled={loadingMore}
+                  >
+                    {loadingMore ? (
+                      <span className="flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" /> Loading more...
+                      </span>
+                    ) : (
+                      `Load more listings (${total - items.length} remaining)`
+                    )}
                   </Button>
                 </div>
               ) : null}

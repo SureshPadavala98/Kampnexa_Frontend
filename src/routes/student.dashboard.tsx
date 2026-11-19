@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
   Store,
   BriefcaseBusiness,
@@ -18,8 +19,23 @@ import { OpportunityCard } from "@/components/OpportunityCard";
 import { VerificationBadge } from "@/components/StatusBadges";
 import { Card } from "@/components/ui/kampnexa-badge";
 import { collegeById, collegeShortName } from "@/data/colleges";
-import { queryListings, toggleSaveListing } from "@/services/marketplaceService";
-import { queryOpportunities, toggleSaveOpportunity } from "@/services/opportunityService";
+import {
+  getProducts,
+  backendProductToListing,
+  queryListings,
+  toggleSaveListing,
+  getMyProducts,
+} from "@/services/marketplaceService";
+import type { Listing, Opportunity } from "@/data/types";
+import {
+  getOpportunities,
+  toggleSaveOpportunity,
+  getMyApplications,
+  queryOpportunities,
+} from "@/services/opportunityService";
+import { backendOpportunityToFrontend } from "@/types/opportunity";
+import { getResume } from "@/services/resumeService";
+import { getStudentProfile } from "@/services/profileService";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { statusLabel } from "@/data/types";
 import { formatDate, initialsOf, timeAgo } from "@/utils/format";
@@ -60,15 +76,62 @@ function DashboardPage() {
   const college = state.collegeId ? collegeById(state.collegeId) : null;
   const name = state.profile?.fullName || state.user?.name || "Student";
 
-  const recommendedListings = queryListings({ sort: "newest", pageSize: 3 });
-  const recommendedOpps = queryOpportunities({ sort: "newest" }).slice(0, 3);
+  const [liveListings, setLiveListings] = useState<Listing[]>([]);
+  const [liveOpps, setLiveOpps] = useState<Opportunity[]>([]);
+  const [appCount, setAppCount] = useState(state.applications.length);
+  const [myListingCount, setMyListingCount] = useState(state.myListings.length);
+  const [profileCompletion, setProfileCompletion] = useState(
+    state.verification === "verified" ? 85 : 60,
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    // Concurrently load live data
+    Promise.allSettled([
+      getProducts({ page_size: 3 }),
+      getOpportunities({ page_size: 3 }),
+      getMyApplications(),
+      getResume().catch(() => null),
+      getStudentProfile().catch(() => null),
+      getMyProducts().catch(() => null),
+    ]).then(([prodRes, oppRes, appRes, , profRes, myProdRes]) => {
+      if (!active) return;
+
+      if (prodRes.status === "fulfilled" && prodRes.value?.results) {
+        setLiveListings(prodRes.value.results.map(backendProductToListing));
+      }
+      if (oppRes.status === "fulfilled" && oppRes.value?.results) {
+        setLiveOpps(oppRes.value.results.map(backendOpportunityToFrontend));
+      }
+      if (appRes.status === "fulfilled" && appRes.value?.results) {
+        setAppCount(appRes.value.results.length);
+      }
+      if (profRes.status === "fulfilled" && profRes.value) {
+        setProfileCompletion(profRes.value.profile_completion_percentage || 75);
+      }
+      if (myProdRes.status === "fulfilled" && myProdRes.value?.results) {
+        setMyListingCount(myProdRes.value.results.length);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const fallbackListings = queryListings({ sort: "newest", pageSize: 3 }).items;
+  const recommendedListings = liveListings.length > 0 ? liveListings : fallbackListings;
+  const fallbackOpps = queryOpportunities({ sort: "newest" }).slice(0, 3);
+  const recommendedOpps = liveOpps.length > 0 ? liveOpps : fallbackOpps;
   const recentApps = state.applications.slice(0, 3);
   const unread = state.notifications.filter((n) => !n.read);
+  const totalSaved = state.savedListings.length + state.savedOpportunities.length;
 
   const activity: { icon: typeof CircleCheck; text: string; at: string }[] = [
     ...recentApps.map((a) => ({
       icon: FileText,
-      text: `Application ${statusLabel(a.status)} — opportunity ${a.opportunityId}`,
+      text: `Application ${statusLabel(a.status)}`,
       at: a.appliedAt,
     })),
     ...state.myListings.map((l) => ({
@@ -76,9 +139,9 @@ function DashboardPage() {
       text: `You listed “${l.title}”`,
       at: l.postedAt,
     })),
-    ...state.savedListings
+    ...state.savedOpportunities
       .slice(0, 2)
-      .map((id) => ({ icon: Bookmark, text: `You saved a listing (${id})`, at: "2026-10-20" })),
+      .map((id) => ({ icon: Bookmark, text: `Bookmarked opportunity`, at: "Recently" })),
   ].slice(0, 5);
 
   return (
@@ -146,6 +209,84 @@ function DashboardPage() {
         ))}
       </nav>
 
+      {/* 4-Card Metric Strip */}
+      <section aria-label="Key metrics" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Link
+          to="/student/applications"
+          className="group rounded-2xl border border-border bg-card p-4 shadow-soft transition-all hover:shadow-card hover:border-primary/40"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Applications</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+              <FileText className="h-4 w-4" aria-hidden />
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-bold text-foreground">{appCount}</p>
+          <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground group-hover:text-primary">
+            <span>View active applications</span>
+            <ArrowRight className="h-3 w-3" aria-hidden />
+          </p>
+        </Link>
+
+        <Link
+          to="/student/saved"
+          className="group rounded-2xl border border-border bg-card p-4 shadow-soft transition-all hover:shadow-card hover:border-primary/40"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Saved Items</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+              <Bookmark className="h-4 w-4" aria-hidden />
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-bold text-foreground">{totalSaved}</p>
+          <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground group-hover:text-primary">
+            <span>{state.savedListings.length} listings, {state.savedOpportunities.length} jobs</span>
+            <ArrowRight className="h-3 w-3" aria-hidden />
+          </p>
+        </Link>
+
+        <Link
+          to="/student/marketplace"
+          className="group rounded-2xl border border-border bg-card p-4 shadow-soft transition-all hover:shadow-card hover:border-primary/40"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">My Listings</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+              <Store className="h-4 w-4" aria-hidden />
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-bold text-foreground">{myListingCount}</p>
+          <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground group-hover:text-primary">
+            <span>Manage posted items</span>
+            <ArrowRight className="h-3 w-3" aria-hidden />
+          </p>
+        </Link>
+
+        <Link
+          to="/student/profile"
+          className="group rounded-2xl border border-border bg-card p-4 shadow-soft transition-all hover:shadow-card hover:border-primary/40"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Profile Strength</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+              <Sparkles className="h-4 w-4" aria-hidden />
+            </span>
+          </div>
+          <div className="mt-2 flex items-baseline justify-between">
+            <p className="text-2xl font-bold text-foreground">{profileCompletion}%</p>
+            <span className="text-xs text-muted-foreground">
+              {profileCompletion >= 80 ? "Strong" : "Incomplete"}
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+            <div
+              className="h-full bg-primary transition-all duration-500 rounded-full"
+              style={{ width: `${profileCompletion}%` }}
+            />
+          </div>
+        </Link>
+      </section>
+
       {/* Promo banner */}
       <div className="relative overflow-hidden rounded-3xl shadow-card">
         <img
@@ -188,13 +329,13 @@ function DashboardPage() {
           </Link>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {recommendedListings.items.map((l) => (
+          {recommendedListings.map((l) => (
             <ListingCard
               key={l.id}
               listing={l}
               saved={state.savedListings.includes(l.id)}
-              onToggleSave={() => {
-                const saved = toggleSaveListing(l.id);
+              onToggleSave={async () => {
+                const saved = await toggleSaveListing(l.id);
                 toast.success(saved ? "Saved." : "Removed from saved.");
               }}
             />
@@ -221,8 +362,8 @@ function DashboardPage() {
               key={o.id}
               opportunity={o}
               saved={state.savedOpportunities.includes(o.id)}
-              onToggleSave={() => {
-                const saved = toggleSaveOpportunity(o.id);
+              onToggleSave={async () => {
+                const saved = await toggleSaveOpportunity(o.id);
                 toast.success(saved ? "Saved opportunity." : "Removed from saved.");
               }}
             />
@@ -292,7 +433,7 @@ function DashboardPage() {
       {/* Trust footer */}
       <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="h-4 w-4 text-success" aria-hidden />
-        Dashboard data in this prototype is stored locally on your device only.
+        Connected to live Kampnexa campus backend services.
       </p>
     </div>
   );

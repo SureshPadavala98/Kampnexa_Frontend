@@ -1,0 +1,47 @@
+export interface AuthTokens {
+  access: string;
+  refresh: string;
+}
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  name: string;
+  email: string | null;
+  phone_number: string | null;
+  role: "STUDENT" | "EMPLOYER" | "ADMIN";
+  gender?: string | null;
+  date_of_birth?: string | null;
+  profile_pic?: string | null;
+  is_logged_in?: boolean;
+  created_at: string;
+}
+
+export interface LoginPayload {
+  login: string;
+  password: string;
+}
+
+export interface RegisterPayload {
+  username: string;
+  name: string;
+  email?: string;
+  phone_number?: string;
+  password: string;
+  password_confirm: string;
+  role?: "STUDENT" | "EMPLOYER" | "ADMIN";
+}
+
+export interface AuthResponse {
+  success: boolean;
+  message?: string;
+  tokens: AuthTokens;
+  user: AuthUser;
+}
+
+export interface ApiErrorResponse {
+  success?: boolean;
+  message?: string;
+  errors?: Record<string, string[] | string>;
+  detail?: string;
+}

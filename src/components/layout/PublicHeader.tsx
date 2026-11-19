@@ -2,6 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { useKampnexa } from "@/hooks/useKampnexa";
+import { isAuthenticated } from "@/lib/apiClient";
+import { initialsOf } from "@/utils/format";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -19,6 +22,10 @@ const NAV: NavItem[] = [
 
 export function PublicHeader() {
   const [open, setOpen] = useState(false);
+  const state = useKampnexa();
+  const loggedIn = typeof window !== "undefined" && isAuthenticated();
+  const displayName =
+    state.profile?.fullName || state.user?.name || state.user?.username || "Student";
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
@@ -38,18 +45,32 @@ export function PublicHeader() {
           ))}
         </nav>
         <div className="hidden items-center gap-2 md:flex">
-          <Link
-            to="/login"
-            className="rounded-xl px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
-          >
-            Login
-          </Link>
-          <Link
-            to="/signup"
-            className="gradient-primary inline-flex h-10 items-center rounded-xl px-4 text-sm font-medium text-primary-foreground shadow-glow transition-opacity hover:opacity-90"
-          >
-            Sign Up
-          </Link>
+          {loggedIn ? (
+            <Link
+              to="/student/dashboard"
+              className="gradient-primary inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-primary-foreground shadow-glow transition-opacity hover:opacity-90"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-foreground/20 text-xs font-bold">
+                {initialsOf(displayName)}
+              </span>
+              <span>Dashboard</span>
+            </Link>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="rounded-xl px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+              >
+                Login
+              </Link>
+              <Link
+                to="/signup"
+                className="gradient-primary inline-flex h-10 items-center rounded-xl px-4 text-sm font-medium text-primary-foreground shadow-glow transition-opacity hover:opacity-90"
+              >
+                Sign Up
+              </Link>
+            </>
+          )}
         </div>
         <button
           className="rounded-lg p-2 text-foreground md:hidden"
@@ -79,20 +100,35 @@ export function PublicHeader() {
                 {item.label}
               </Link>
             ))}
-            <Link
-              to="/login"
-              onClick={() => setOpen(false)}
-              className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-secondary"
-            >
-              Login
-            </Link>
-            <Link
-              to="/signup"
-              onClick={() => setOpen(false)}
-              className="gradient-primary mt-2 rounded-xl px-4 py-2.5 text-center text-sm font-medium text-primary-foreground"
-            >
-              Sign Up
-            </Link>
+            {loggedIn ? (
+              <Link
+                to="/student/dashboard"
+                onClick={() => setOpen(false)}
+                className="gradient-primary mt-2 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-medium text-primary-foreground"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-foreground/20 text-xs font-bold">
+                  {initialsOf(displayName)}
+                </span>
+                <span>Go to Dashboard</span>
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-secondary"
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/signup"
+                  onClick={() => setOpen(false)}
+                  className="gradient-primary mt-2 rounded-xl px-4 py-2.5 text-center text-sm font-medium text-primary-foreground"
+                >
+                  Sign Up
+                </Link>
+              </>
+            )}
           </div>
         </nav>
       ) : null}
