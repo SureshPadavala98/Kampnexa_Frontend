@@ -1,4 +1,5 @@
 import type { ApplicationStatus, Conversation, Listing, NotificationItem } from "@/data/types";
+import type { College } from "@/types/student";
 import { SEED_CONVERSATIONS, SEED_NOTIFICATIONS } from "@/data/demo";
 
 /**
@@ -7,7 +8,7 @@ import { SEED_CONVERSATIONS, SEED_NOTIFICATIONS } from "@/data/demo";
  * passwords, tokens or file contents are ever stored here.
  */
 
-export type VerificationStatus = "pending" | "verified" | "rejected";
+export type VerificationStatus = "pending" | "verified" | "rejected" | "unverified";
 
 export interface DemoUser {
   id?: string;
@@ -48,6 +49,7 @@ export interface ApplicationRecord {
 export interface KampnexaState {
   user: DemoUser | null;
   collegeId: string | null;
+  college: College | null;
   verification: VerificationStatus | null;
   profile: StudentProfile | null;
   savedListings: string[];
@@ -65,6 +67,7 @@ export const STORAGE_KEY = "kampnexa:demo-state";
 const emptyState: KampnexaState = {
   user: null,
   collegeId: null,
+  college: null,
   verification: null,
   profile: null,
   savedListings: ["l-hcverma", "l-hero-cycle"],
