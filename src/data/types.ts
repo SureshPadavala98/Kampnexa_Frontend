@@ -111,6 +111,7 @@ export interface College {
   name: string;
   city: string;
   state: string;
+  short_name?: string;
 }
 
 export type NotificationType = "application" | "listing" | "verification" | "recommendation";

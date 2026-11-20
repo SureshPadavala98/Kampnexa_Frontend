@@ -9,10 +9,10 @@ import {
   updateStudentProfile,
   createSkill,
 } from "@/services/profileService";
-import { ACADEMIC_YEARS } from "@/types/student";
+import { ACADEMIC_YEARS, type StudentProfileData } from "@/types/student";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { ApiError } from "@/lib/apiClient";
-import { Loader2 } from "lucide-react";
+import { Loader2, AlertCircle } from "lucide-react";
 
 export const Route = createFileRoute("/complete-profile")({
   head: () => ({
@@ -43,6 +43,7 @@ function CompleteProfilePage() {
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [profileData, setProfileData] = useState<StudentProfileData | null>(null);
 
   const [form, setForm] = useState({
     fullName: state.profile?.fullName ?? state.user?.name ?? "",
@@ -59,6 +60,7 @@ function CompleteProfilePage() {
     getStudentProfile()
       .then((profile) => {
         if (!mounted) return;
+        setProfileData(profile);
         setForm({
           fullName: profile.full_name || profile.username || "",
           course: profile.course || "",
@@ -80,18 +82,30 @@ function CompleteProfilePage() {
     };
   }, []);
 
+  const isVerified =
+    (profileData?.college_verification_status === "verified" || state.verification === "verified") &&
+    !!(profileData?.college?.id || state.collegeId);
+
   const steps: FlowStep[] = [
     { key: "account", label: "Account", done: true, current: false },
     {
       key: "verify",
       label: "Verify college",
-      done: state.verification === "verified",
-      current: state.verification !== "verified",
+      done: isVerified,
+      current: !isVerified,
     },
     { key: "profile", label: "Profile", done: false, current: true },
   ];
 
   const submit = async () => {
+    if (!isVerified) {
+      setServerError(
+        "College email verification is mandatory before completing profile. Please verify your college affiliation first.",
+      );
+      toast.error("Please verify your college affiliation first.");
+      return;
+    }
+
     const errs: Record<string, string> = {};
     if (form.fullName.trim().length < 3) errs.fullName = "Enter your full name (at least 3 characters).";
     if (!form.course.trim()) errs.course = "Enter your course or branch.";
@@ -99,6 +113,11 @@ function CompleteProfilePage() {
     const gradYearNum = Number(form.graduationYear);
     if (!/^(19|20)\d{2}$/.test(form.graduationYear) || gradYearNum < 2000 || gradYearNum > 2100) {
       errs.graduationYear = "Enter a valid graduation year (e.g., 2026).";
+    }
+
+    const cleanPhone = form.contactPhone.replace(/\D/g, "");
+    if (cleanPhone && !/^[6-9]\d{9}$/.test(cleanPhone)) {
+      errs.contactPhone = "Enter a valid 10-digit Indian mobile number (e.g., 9876543210).";
     }
 
     setErrors(errs);
@@ -132,7 +151,7 @@ function CompleteProfilePage() {
         graduation_year: gradYearNum,
         skill_ids: skillIds,
         contact_email: form.contactEmail.trim() || undefined,
-        contact_phone: form.contactPhone.trim() || undefined,
+        contact_phone: cleanPhone || undefined,
       });
 
       toast.success("Profile saved successfully! Welcome to Kampnexa.");
@@ -168,6 +187,25 @@ function CompleteProfilePage() {
           }}
           className="space-y-4"
         >
+          {!isVerified && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-xs text-foreground">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 text-warning" aria-hidden />
+                <span>
+                  College email verification is mandatory before saving your profile and entering the
+                  dashboard.
+                </span>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => navigate({ to: "/verify-college" })}
+              >
+                Verify college now →
+              </Button>
+            </div>
+          )}
+
           {serverError && (
             <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive">
               {serverError}
@@ -248,12 +286,22 @@ function CompleteProfilePage() {
                 disabled={submitting}
               />
             </Field>
-            <Field label="Contact phone (optional)" htmlFor="cp-phone">
+            <Field
+              label="Contact phone (optional)"
+              htmlFor="cp-phone"
+              error={errors.contactPhone}
+              hint="10-digit Indian mobile number."
+            >
               <Input
                 id="cp-phone"
                 type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="9876543210"
                 value={form.contactPhone}
-                onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, contactPhone: e.target.value.replace(/\D/g, "").slice(0, 10) })
+                }
                 disabled={submitting}
               />
             </Field>
@@ -262,7 +310,12 @@ function CompleteProfilePage() {
             Contact details are private by default. You control exactly what is shared on the Profile
             page — nothing is public until you switch it on.
           </p>
-          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={submitting || !isVerified}
+          >
             {submitting ? (
               <span className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" /> Saving profile...
