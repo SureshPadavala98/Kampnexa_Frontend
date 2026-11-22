@@ -27,8 +27,32 @@ export const Route = createFileRoute("/signup")({
   component: SignupPage,
 });
 
+const DISALLOWED_EMAIL_DOMAINS = [
+  "gmail.com",
+  "googlemail.com",
+  "outlook.com",
+  "hotmail.com",
+  "live.com",
+  "msn.com",
+  "yahoo.com",
+  "yahoo.co.in",
+  "yahoo.in",
+  "ymail.com",
+  "icloud.com",
+  "me.com",
+  "mac.com",
+  "zoho.com",
+  "zohomail.in",
+  "proton.me",
+  "protonmail.com",
+  "aol.com",
+  "mail.com",
+  "gmx.com",
+  "rediffmail.com",
+  "yandex.com",
+];
+
 interface FormErrors {
-  username?: string;
   name?: string;
   email?: string;
   phone_number?: string;
@@ -40,7 +64,6 @@ interface FormErrors {
 function SignupPage() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    username: "",
     name: "",
     email: "",
     phone_number: "",
@@ -61,31 +84,49 @@ function SignupPage() {
     }
   };
 
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
+    setFormData((prev) => ({ ...prev, phone_number: digits }));
+    if (errors.phone_number) {
+      setErrors((prev) => ({ ...prev, phone_number: undefined }));
+    }
+  };
+
   const validate = (): boolean => {
     const errs: FormErrors = {};
-    const username = formData.username.trim();
     const name = formData.name.trim();
-    const email = formData.email.trim();
+    const email = formData.email.trim().toLowerCase();
     const phone = formData.phone_number.trim();
 
     if (!name || name.length < 2) {
       errs.name = "Please enter your full name.";
     }
 
-    if (!username || username.length < 3) {
-      errs.username = "Username must be at least 3 characters.";
-    } else if (!/^[a-zA-Z0-9_.-]+$/.test(username)) {
-      errs.username = "Username may only contain letters, numbers, underscores, dots, or dashes.";
-    }
+    const domain = email.includes("@") ? email.split("@")[1].toLowerCase() : "";
+    const isDisallowed = DISALLOWED_EMAIL_DOMAINS.some(
+      (d) => domain === d || domain.endsWith("." + d),
+    );
+    const isTestingDomain = domain.includes("yopmail");
+    const validAcademicPatterns = [".ac.in", ".edu.in", ".edu", ".res.in", ".ernet.in", ".ac.", ".edu."];
+    const isAcademic =
+      isTestingDomain ||
+      validAcademicPatterns.some((ext) => domain.endsWith(ext) || domain.includes(ext)) ||
+      ["college", "univ", "campus", "institute", "academy", "school"].some((kw) =>
+        domain.includes(kw),
+      );
 
     if (!email) {
-      errs.email = "Please enter your college or personal email address.";
+      errs.email = "Please enter your college email address.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       errs.email = "Please enter a valid email address.";
+    } else if (isDisallowed) {
+      errs.email = "Personal email addresses (@gmail.com, @outlook.com, etc.) are not allowed. Please enter your college email.";
+    } else if (!isAcademic) {
+      errs.email = "Please use your official college email address (e.g. rahul@college.ac.in or student@university.edu) or @yopmail.com for testing.";
     }
 
-    if (phone && !/^[0-9+ -]{8,15}$/.test(phone)) {
-      errs.phone_number = "Please enter a valid phone number.";
+    if (phone && !/^[6-9]\d{9}$/.test(phone)) {
+      errs.phone_number = "Enter a valid 10-digit Indian mobile number (e.g. 9876543210).";
     }
 
     if (!formData.password) {
@@ -111,11 +152,20 @@ function SignupPage() {
     setSubmitting(true);
     setErrors({});
 
+    // Auto-generate clean username from Full Name with a 4-digit random suffix
+    const cleanBase = formData.name
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]/g, "_")
+      .replace(/_+/g, "_")
+      .replace(/^_+|_+$/g, "") || "student";
+    const autoUsername = `${cleanBase.slice(0, 25)}_${Math.floor(1000 + Math.random() * 9000)}`;
+
     try {
       await registerUser({
-        username: formData.username.trim(),
+        username: autoUsername,
         name: formData.name.trim(),
-        email: formData.email.trim(),
+        email: formData.email.trim().toLowerCase(),
         phone_number: formData.phone_number.trim() || undefined,
         password: formData.password,
         password_confirm: formData.password_confirm,
@@ -190,29 +240,13 @@ function SignupPage() {
           </div>
         </Field>
 
-        <Field label="Username" htmlFor="signup-username" error={errors.username} required>
-          <div className="relative">
-            <Input
-              id="signup-username"
-              type="text"
-              placeholder="rahul_sharma"
-              value={formData.username}
-              onChange={handleChange("username")}
-              autoComplete="username"
-              disabled={submitting}
-              className="pl-9"
-              required
-            />
-            <span
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground"
-              aria-hidden
-            >
-              @
-            </span>
-          </div>
-        </Field>
-
-        <Field label="College Email" htmlFor="signup-email" error={errors.email} required>
+        <Field
+          label="College Email"
+          htmlFor="signup-email"
+          error={errors.email}
+          hint="Use your institutional email (e.g. .ac.in, .edu.in, .edu) or @yopmail.com for testing."
+          required
+        >
           <div className="relative">
             <Input
               id="signup-email"
@@ -236,15 +270,17 @@ function SignupPage() {
           label="Mobile Number (Optional)"
           htmlFor="signup-phone"
           error={errors.phone_number}
-          hint="We will not share this publicly."
+          hint="10-digit Indian mobile number (e.g. 9876543210)."
         >
           <div className="relative">
             <Input
               id="signup-phone"
               type="tel"
-              placeholder="+91 98765 43210"
+              inputMode="numeric"
+              maxLength={10}
+              placeholder="9876543210"
               value={formData.phone_number}
-              onChange={handleChange("phone_number")}
+              onChange={handlePhoneChange}
               autoComplete="tel"
               disabled={submitting}
               className="pl-9"

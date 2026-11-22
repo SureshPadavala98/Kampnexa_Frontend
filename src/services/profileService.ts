@@ -15,6 +15,7 @@ export async function getStudentProfile(): Promise<StudentProfileData> {
   // Synchronize with reactive client store
   setState({
     collegeId: p.college?.id || null,
+    college: p.college || null,
     verification: p.college_verification_status || null,
     profile: {
       fullName: p.full_name,
@@ -45,6 +46,7 @@ export async function updateStudentProfile(
 
   setState({
     collegeId: p.college?.id || null,
+    college: p.college || null,
     verification: p.college_verification_status || null,
     profile: {
       fullName: p.full_name,
@@ -62,7 +64,45 @@ export async function updateStudentProfile(
   return p;
 }
 
-/** Submit a request to verify college affiliation. */
+/** Send 6-digit OTP to student's college email for verification. */
+export async function sendCollegeVerificationOtp(
+  collegeId: string,
+  email: string,
+): Promise<{ success: boolean; message: string; dev_otp?: string }> {
+  return await api.post<{ success: boolean; message: string; dev_otp?: string }>(
+    "/student/verify-college/send-otp/",
+    {
+      college_id: collegeId,
+      email: email.trim().toLowerCase(),
+    },
+  );
+}
+
+/** Verify 6-digit OTP code to confirm college affiliation. */
+export async function verifyCollegeOtp(
+  collegeId: string,
+  email: string,
+  otp: string,
+): Promise<CollegeVerificationResponse> {
+  const res = await api.post<CollegeVerificationResponse>(
+    "/student/verify-college/verify-otp/",
+    {
+      college_id: collegeId,
+      email: email.trim().toLowerCase(),
+      otp: otp.trim(),
+    },
+  );
+
+  setState({
+    collegeId: res.college.id,
+    college: res.college,
+    verification: res.verification_status,
+  });
+
+  return res;
+}
+
+/** Submit a request to verify college affiliation (manual or note-based). */
 export async function submitCollegeVerification(
   collegeId: string,
   verificationNotes = "",
@@ -74,6 +114,7 @@ export async function submitCollegeVerification(
 
   setState({
     collegeId: res.college.id,
+    college: res.college,
     verification: res.verification_status,
   });
 

@@ -73,7 +73,8 @@ const QUICK_LINKS = [
 
 function DashboardPage() {
   const state = useKampnexa();
-  const college = state.collegeId ? collegeById(state.collegeId) : null;
+  const [liveCollege, setLiveCollege] = useState<College | null>(state.college ?? null);
+  const college = liveCollege || state.college || (state.collegeId ? collegeById(state.collegeId) : null);
   const name = state.profile?.fullName || state.user?.name || "Student";
 
   const [liveListings, setLiveListings] = useState<Listing[]>([]);
@@ -109,6 +110,9 @@ function DashboardPage() {
       }
       if (profRes.status === "fulfilled" && profRes.value) {
         setProfileCompletion(profRes.value.profile_completion_percentage || 75);
+        if (profRes.value.college) {
+          setLiveCollege(profRes.value.college);
+        }
       }
       if (myProdRes.status === "fulfilled" && myProdRes.value?.results) {
         setMyListingCount(myProdRes.value.results.length);
@@ -119,6 +123,11 @@ function DashboardPage() {
       active = false;
     };
   }, []);
+
+  const currentVerification =
+    (liveCollege?.is_verified || state.verification === "verified") && !!college
+      ? "verified"
+      : state.verification || "unverified";
 
   const fallbackListings = queryListings({ sort: "newest", pageSize: 3 }).items;
   const recommendedListings = liveListings.length > 0 ? liveListings : fallbackListings;
@@ -159,6 +168,25 @@ function DashboardPage() {
         }
       />
 
+      {/* Unverified Alert Banner */}
+      {currentVerification !== "verified" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm text-foreground">
+          <div className="flex items-center gap-2.5">
+            <Clock3 className="h-5 w-5 text-warning shrink-0" aria-hidden />
+            <span>
+              Your college affiliation is not verified yet. Complete email OTP verification to unlock
+              full campus marketplace and opportunities.
+            </span>
+          </div>
+          <Link
+            to="/verify-college"
+            className="rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
+          >
+            Verify college now →
+          </Link>
+        </div>
+      )}
+
       {/* College & verification */}
       <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
         <div className="flex items-center gap-4">
@@ -178,8 +206,8 @@ function DashboardPage() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <VerificationBadge status={state.verification} />
-          {state.verification !== "verified" ? (
+          <VerificationBadge status={currentVerification as any} />
+          {currentVerification !== "verified" ? (
             <Link
               to="/verify-college"
               className="text-xs font-semibold text-primary hover:underline"
