@@ -1,6 +1,7 @@
 import type { ApiErrorResponse, AuthTokens } from "@/types/auth";
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
+const rawBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").trim();
+const BASE_URL = rawBase.replace(/\/+$/, "");
 
 export const ACCESS_TOKEN_KEY = "kampnexa_access_token";
 export const REFRESH_TOKEN_KEY = "kampnexa_refresh_token";
