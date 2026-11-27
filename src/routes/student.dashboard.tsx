@@ -11,7 +11,7 @@ import {
   CircleCheck,
   Clock3,
   ShieldCheck,
-  Sparkles,
+  Sparkles, MessageSquare,
 } from "lucide-react";
 import { PageHeader } from "@/components/PageContainer";
 import { ListingCard } from "@/components/ListingCard";
@@ -24,19 +24,20 @@ import {
   backendProductToListing,
   queryListings,
   toggleSaveListing,
-  getMyProducts,
+  getMyProducts, getSavedProducts,
 } from "@/services/marketplaceService";
 import type { Listing, Opportunity } from "@/data/types";
 import {
   getOpportunities,
   toggleSaveOpportunity,
   getMyApplications,
-  queryOpportunities,
+  queryOpportunities, getSavedOpportunities,
 } from "@/services/opportunityService";
 import { backendOpportunityToFrontend } from "@/types/opportunity";
 import { getResume } from "@/services/resumeService";
 import { getStudentProfile } from "@/services/profileService";
 import { useKampnexa } from "@/hooks/useKampnexa";
+import { setState } from "@/services/store";
 import { statusLabel } from "@/data/types";
 import { formatDate, initialsOf, timeAgo } from "@/utils/format";
 import { toast } from "sonner";
@@ -69,6 +70,7 @@ const QUICK_LINKS = [
   { label: "My Resume", to: "/student/resume", icon: SendHorizontal },
   { label: "Applications", to: "/student/applications", icon: FileText },
   { label: "Saved", to: "/student/saved", icon: Bookmark },
+  { label: "Messages", to: "/student/messages", icon: MessageSquare },
 ] as const;
 
 function DashboardPage() {

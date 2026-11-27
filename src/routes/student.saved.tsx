@@ -22,6 +22,7 @@ import {
 import { backendOpportunityToFrontend } from "@/types/opportunity";
 import type { Listing, Opportunity } from "@/data/types";
 import { useKampnexa } from "@/hooks/useKampnexa";
+import { setState } from "@/services/store";
 
 export const Route = createFileRoute("/student/saved")({
   head: () => ({
@@ -49,6 +50,8 @@ function SavedPage() {
   const [tab, setTab] = useState<TabValue>("listings");
   const [backendSavedListings, setBackendSavedListings] = useState<Listing[]>([]);
   const [backendSavedOpps, setBackendSavedOpps] = useState<Opportunity[]>([]);
+  const [listingsLoaded, setListingsLoaded] = useState(false);
+  const [oppsLoaded, setOppsLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -60,7 +63,7 @@ function SavedPage() {
         .then((res) => {
           if (!active) return;
           const mapped = res.results.map(backendProductToListing);
-          setBackendSavedListings(mapped);
+          setBackendSavedListings(mapped); setListingsLoaded(true); setState({ savedListings: mapped.map((m) => m.id) });
         })
         .catch(() => {
           // Fall back gracefully
@@ -73,7 +76,7 @@ function SavedPage() {
         .then((res) => {
           if (!active) return;
           const mapped = res.results.map(backendOpportunityToFrontend);
-          setBackendSavedOpps(mapped);
+          setBackendSavedOpps(mapped); setOppsLoaded(true); setState({ savedOpportunities: mapped.map((m) => m.id) });
         })
         .catch(() => {
           // Fall back gracefully
@@ -93,13 +96,13 @@ function SavedPage() {
     .map(listingById)
     .filter((l): l is Listing => l != null);
   const displayListings =
-    backendSavedListings.length > 0 ? backendSavedListings : localListings;
+    listingsLoaded || backendSavedListings.length > 0 ? backendSavedListings : localListings;
 
   const localOpps = state.savedOpportunities
     .map(opportunityById)
     .filter((o): o is Opportunity => o != null);
   const displayOpportunities =
-    backendSavedOpps.length > 0 ? backendSavedOpps : localOpps;
+    oppsLoaded || backendSavedOpps.length > 0 ? backendSavedOpps : localOpps;
 
   const handleToggleSaveListing = async (id: string) => {
     await toggleSaveListing(id);

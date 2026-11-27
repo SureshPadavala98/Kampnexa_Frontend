@@ -1,4 +1,4 @@
-﻿import { api } from "@/lib/apiClient";
+import { api } from "@/lib/apiClient";
 import {
   type BackendNotification,
   type BackendNotificationListResponse,
@@ -13,7 +13,7 @@ export async function getNotifications(): Promise<BackendNotificationListRespons
     const mapped = res.results.map(backendNotificationToFrontend);
 
     setState((prev) => ({
-      notifications: mapped.length > 0 ? mapped : prev.notifications,
+      notifications: mapped,
     }));
 
     return res;

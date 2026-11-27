@@ -86,7 +86,7 @@ export function StudentLayout() {
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground data-[status=active]:bg-primary/10 data-[status=active]:text-primary"
             >
               <item.icon className="h-4.5 w-4.5 shrink-0" aria-hidden />
-              {item.label}
+              <span className="max-w-full truncate">{item.label}</span>
               {item.to === "/student/notifications" && unread > 0 ? (
                 <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
                   {unread}
@@ -123,7 +123,7 @@ export function StudentLayout() {
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/90 px-4 backdrop-blur lg:hidden">
         <Logo />
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1"><Link to="/student/messages" aria-label="Messages" className="relative rounded-lg p-2 text-muted-foreground hover:bg-secondary hover:text-foreground"><MessageSquare className="h-5 w-5" /></Link>
           <Link
             to="/student/notifications"
             aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
@@ -148,7 +148,7 @@ export function StudentLayout() {
       </header>
 
       {/* Page content */}
-      <main className="px-4 pb-24 pt-6 sm:px-6 lg:pb-10 lg:pl-72 lg:pr-8">
+      <main className="px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:pb-10 lg:pl-72 lg:pr-8">
         <div className="mx-auto w-full max-w-6xl">
           <Outlet />
         </div>
@@ -164,10 +164,10 @@ export function StudentLayout() {
             key={item.to}
             to={item.to}
             activeOptions={{ exact: item.to === "/student/dashboard" }}
-            className="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors data-[status=active]:text-primary"
+            className="flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 text-[10px] font-medium text-muted-foreground transition-colors data-[status=active]:text-primary sm:text-[11px]"
           >
-            <item.icon className="h-5 w-5" aria-hidden />
-            {item.label}
+            <item.icon className="h-5 w-5 shrink-0" aria-hidden />
+            <span className="max-w-full truncate">{item.label}</span>
           </Link>
         ))}
       </nav>
