@@ -1,6 +1,5 @@
 import type { ApplicationStatus, Conversation, Listing, NotificationItem } from "@/data/types";
 import type { College } from "@/types/student";
-import { SEED_CONVERSATIONS, SEED_NOTIFICATIONS } from "@/data/demo";
 
 /**
  * Local demo store for Kampnexa. This is a frontend prototype: state lives in
@@ -70,13 +69,13 @@ const emptyState: KampnexaState = {
   college: null,
   verification: null,
   profile: null,
-  savedListings: ["l-hcverma", "l-hero-cycle"],
-  savedOpportunities: ["o-webcrafter", "o-codestorm"],
+  savedListings: [],
+  savedOpportunities: [],
   applications: [],
   myListings: [],
   resume: null,
-  notifications: SEED_NOTIFICATIONS,
-  messages: SEED_CONVERSATIONS,
+  notifications: [],
+  messages: [],
   reportedListings: [],
 };
 

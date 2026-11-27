@@ -214,7 +214,7 @@ function MessagesPage() {
         description="In-app communication between verified students and campus recruiters for safe on-campus collaboration."
       />
 
-      <div className="grid h-[640px] overflow-hidden rounded-2xl border border-border bg-card shadow-soft lg:grid-cols-[320px_1fr]">
+      <div className="grid h-[calc(100dvh-14.5rem)] min-h-[420px] overflow-hidden rounded-2xl border border-border bg-card shadow-soft lg:h-[640px] lg:grid-cols-[320px_1fr]">
         {/* Left column: Conversation list */}
         <aside
           className={cn(
