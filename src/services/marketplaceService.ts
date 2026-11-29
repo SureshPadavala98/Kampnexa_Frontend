@@ -131,6 +131,38 @@ export async function createProduct(payload: ProductCreatePayload): Promise<Back
   return res.product;
 }
 
+/** Update an existing marketplace product with multipart form upload. */
+export async function updateProduct(
+  productId: string,
+  payload: Partial<ProductCreatePayload>,
+): Promise<BackendProductDetail> {
+  const formData = new FormData();
+  if (payload.title !== undefined) formData.append("title", payload.title);
+  if (payload.category_id !== undefined) formData.append("category_id", payload.category_id);
+  if (payload.price !== undefined) formData.append("price", String(payload.price));
+  if (payload.condition !== undefined) formData.append("condition", payload.condition);
+  if (payload.description !== undefined) formData.append("description", payload.description);
+  if (payload.is_negotiable !== undefined) formData.append("is_negotiable", String(payload.is_negotiable));
+  if (payload.contact_preference !== undefined) formData.append("contact_preference", payload.contact_preference);
+  if (payload.is_rules_accepted !== undefined) formData.append("is_rules_accepted", String(payload.is_rules_accepted));
+
+  if (payload.image) {
+    formData.append("image", payload.image);
+  }
+
+  const res = await api.put<{ success: boolean; message: string; product: BackendProductDetail }>(
+    `/marketplace/products/${productId}/`,
+    formData,
+  );
+
+  const updatedListing = backendProductToListing(res.product);
+  setState((prev) => ({
+    myListings: prev.myListings.map((l) => (l.id === productId ? updatedListing : l)),
+  }));
+
+  return res.product;
+}
+
 /** Toggle save/bookmark on a product on the backend. */
 export async function toggleSaveProduct(productId: string): Promise<boolean> {
   const res = await api.post<{ success: boolean; is_saved: boolean; message: string }>(

@@ -14,12 +14,14 @@ import {
   Eye,
   Trash2,
   Loader2,
+  Pencil,
 } from "lucide-react";
 import { PageContainer } from "@/components/PageContainer";
 import { ListingImageTile } from "@/components/ListingImageTile";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Badge, Card } from "@/components/ui/kampnexa-badge";
 import { Modal, ConfirmDialog } from "@/components/ui/Modal";
+import { EditListingModal } from "@/components/EditListingModal";
 import { SafetyNotice } from "@/components/StatusBadges";
 import { categoryLabel, conditionLabel } from "@/data/types";
 import { displaySellerName, formatINR, formatDate, initialsOf, timeAgo } from "@/utils/format";
@@ -92,13 +94,15 @@ export const Route = createFileRoute("/student/marketplace/$listingId")({
 });
 
 function ListingDetailPage() {
-  const { listing, collegeName, viewsCount, isBackend } = Route.useLoaderData();
+  const { listing: initialListing, collegeName, viewsCount, isBackend } = Route.useLoaderData();
   const state = useKampnexa();
   const navigate = useNavigate();
 
+  const [listing, setListing] = useState(initialListing);
   const [contactOpen, setContactOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reporting, setReporting] = useState(false);
@@ -297,13 +301,21 @@ function ListingDetailPage() {
                 <Share2 className="h-4 w-4" aria-hidden /> Share
               </Button>
               {isOwner ? (
-                <Button
-                  variant="danger"
-                  onClick={() => setDeleteOpen(true)}
-                  disabled={deleting}
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden /> Delete
-                </Button>
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => setEditOpen(true)}
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden /> Edit Listing
+                  </Button>
+                  <Button
+                    variant="danger"
+                    onClick={() => setDeleteOpen(true)}
+                    disabled={deleting}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden /> Delete
+                  </Button>
+                </>
               ) : (
                 <Button variant="outline" onClick={() => setReportOpen(true)}>
                   <Flag className="h-4 w-4" aria-hidden /> Report
@@ -385,6 +397,25 @@ function ListingDetailPage() {
         confirmLabel="Delete listing"
         danger
         onConfirm={handleDeleteListing}
+      />
+
+      <EditListingModal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        listingId={listing.id}
+        initialData={{
+          title: listing.title,
+          price: listing.price,
+          condition: listing.condition,
+          description: listing.description || "",
+          negotiable: listing.negotiable,
+          contactPreference: contact.preference,
+          categorySlug: listing.category,
+          imageUrl: listing.images?.[0] || null,
+        }}
+        onSuccess={(updated) => {
+          setListing(backendProductToListing(updated));
+        }}
       />
 
       <p className="flex items-center justify-center gap-2 pt-2 text-xs text-muted-foreground">

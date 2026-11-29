@@ -1,6 +1,6 @@
-import { createFileRoute, Link, useChildMatches, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, useChildMatches, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { SlidersHorizontal, X, Store, Loader2 } from "lucide-react";
+import { SlidersHorizontal, X, Store, Loader2, Package, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageContainer";
 import { SearchBar } from "@/components/SearchBar";
@@ -10,6 +10,8 @@ import { CardSkeletonGrid } from "@/components/ui/kampnexa-skeleton";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input, Select } from "@/components/ui/kampnexa-input";
 import { SafetyNotice } from "@/components/StatusBadges";
+import { Tabs } from "@/components/ui/kampnexa-tabs";
+import { EditListingModal } from "@/components/EditListingModal";
 import {
   LISTING_CATEGORIES,
   CONDITIONS,
@@ -21,6 +23,7 @@ import {
   backendProductToListing,
   getCategories,
   getProducts,
+  getMyProducts,
   toggleSaveListing,
   queryListings,
 } from "@/services/marketplaceService";
@@ -96,6 +99,51 @@ function MarketplacePage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState<"all" | "my">(() => {
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search);
+      if (p.get("view") === "my") return "my";
+    }
+    return "all";
+  });
+  const [myItems, setMyItems] = useState<Listing[]>([]);
+  const [myTotal, setMyTotal] = useState(0);
+  const [myLoading, setMyLoading] = useState(false);
+  const [editingListing, setEditingListing] = useState<Listing | null>(null);
+
+  const fetchMyProducts = () => {
+    setMyLoading(true);
+    getMyProducts()
+      .then((res) => {
+        const mapped = res.results.map(backendProductToListing);
+        setMyItems(mapped);
+        setMyTotal(res.count);
+      })
+      .catch(() => {})
+      .finally(() => {
+        setMyLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    fetchMyProducts();
+  }, []);
+
+  const handleTabChange = (newTab: "all" | "my") => {
+    setActiveTab(newTab);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (newTab === "my") {
+        url.searchParams.set("view", "my");
+        fetchMyProducts();
+      } else {
+        url.searchParams.delete("view");
+      }
+      window.history.replaceState({}, "", url.toString());
+    }
+  };
 
   // 1. Initial metadata loading (categories and colleges)
   useEffect(() => {
@@ -336,78 +384,48 @@ function MarketplacePage() {
         }
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <SearchBar
-          className="flex-1"
-          placeholder="Search by title, keyword or item…"
-          ariaLabel="Search marketplace"
-          value={filters.search}
-          onChange={(v) => setFilter("search", v)}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-3">
+        <Tabs
+          value={activeTab}
+          onChange={handleTabChange}
+          items={[
+            { value: "all", label: "All Campus Listings", count: total },
+            { value: "my", label: "My Listings", count: myTotal },
+          ]}
         />
-        <div className="flex items-center gap-2">
-          <Select
-            aria-label="Sort listings"
-            value={filters.sort}
-            onChange={(e) => setFilter("sort", e.target.value as Sort)}
-            className="w-44"
+        {activeTab === "my" && (
+          <Link
+            to="/student/sell"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary/10 px-3.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
           >
-            <option value="newest">Newest first</option>
-            <option value="price-asc">Price: low to high</option>
-            <option value="price-desc">Price: high to low</option>
-          </Select>
-          <Button
-            variant="outline"
-            className="lg:hidden"
-            onClick={() => setMobileFiltersOpen((o) => !o)}
-          >
-            <SlidersHorizontal className="h-4 w-4" aria-hidden />
-            Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
-          </Button>
-        </div>
+            + Sell another item
+          </Link>
+        )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-        <aside
-          className={cn("lg:block", mobileFiltersOpen ? "block" : "hidden")}
-          aria-label="Filters"
-        >
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-soft lg:sticky lg:top-6">
-            {filterPanel}
-          </div>
-        </aside>
-
+      {activeTab === "my" ? (
         <div className="space-y-5">
-          <p className="text-sm text-muted-foreground">
-            {loading ? "Searching campus listings..." : `${total} listing${total === 1 ? "" : "s"} found`}
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              {myLoading ? "Loading your listings..." : `${myTotal} product${myTotal === 1 ? "" : "s"} listed by you`}
+            </p>
+          </div>
 
-          {loading ? (
-            <CardSkeletonGrid count={6} />
-          ) : items.length === 0 ? (
+          {myLoading ? (
+            <CardSkeletonGrid count={3} />
+          ) : myItems.length === 0 ? (
             <EmptyState
-              icon={activeFilterCount || filters.search ? SlidersHorizontal : Store}
-              title="No listings match"
-              description={
-                activeFilterCount || filters.search
-                  ? "Try removing a filter or searching with different keywords."
-                  : "Nothing has been listed with these filters yet — check back soon."
-              }
-              actionLabel={activeFilterCount || filters.search ? "Clear filters" : undefined}
-              onAction={
-                activeFilterCount || filters.search
-                  ? () => {
-                      setFilters(INITIAL);
-                      setPage(1);
-                    }
-                  : undefined
-              }
+              icon={Store}
+              title="You haven't listed any items yet"
+              description="Declutter your room and earn cash by selling your books, gadgets, or hostel essentials to students on campus."
+              actionLabel="+ Sell an item"
+              onAction={() => navigate({ to: "/student/sell" })}
             />
           ) : (
-            <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {items.map((l) => (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {myItems.map((l) => (
+                <div key={l.id} className="relative group">
                   <ListingCard
-                    key={l.id}
                     listing={l}
                     saved={state.savedListings.includes(l.id)}
                     onToggleSave={async () => {
@@ -415,31 +433,161 @@ function MarketplacePage() {
                       toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
                     }}
                   />
-                ))}
-              </div>
-              {items.length < total ? (
-                <div className="text-center pt-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setPage((p) => p + 1)}
-                    disabled={loadingMore}
-                  >
-                    {loadingMore ? (
-                      <span className="flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" /> Loading more...
-                      </span>
-                    ) : (
-                      `Load more listings (${total - items.length} remaining)`
-                    )}
-                  </Button>
+                  <div className="mt-1.5 flex items-center justify-between px-1">
+                    <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                      Your Listing
+                    </span>
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setEditingListing(l)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                      >
+                        <Pencil className="h-3 w-3" /> Edit
+                      </button>
+                      <Link
+                        to={`/student/marketplace/${l.id}`}
+                        className="text-xs font-medium text-muted-foreground hover:text-foreground"
+                      >
+                        View &rarr;
+                      </Link>
+                    </div>
+                  </div>
                 </div>
-              ) : null}
-            </>
+              ))}
+            </div>
           )}
-
-          <SafetyNotice />
         </div>
-      </div>
+      ) : (
+        <>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <SearchBar
+              className="flex-1"
+              placeholder="Search by title, keyword or item…"
+              ariaLabel="Search marketplace"
+              value={filters.search}
+              onChange={(v) => setFilter("search", v)}
+            />
+            <div className="flex items-center gap-2">
+              <Select
+                aria-label="Sort listings"
+                value={filters.sort}
+                onChange={(e) => setFilter("sort", e.target.value as Sort)}
+                className="w-44"
+              >
+                <option value="newest">Newest first</option>
+                <option value="price-asc">Price: low to high</option>
+                <option value="price-desc">Price: high to low</option>
+              </Select>
+              <Button
+                variant="outline"
+                className="lg:hidden"
+                onClick={() => setMobileFiltersOpen((o) => !o)}
+              >
+                <SlidersHorizontal className="h-4 w-4" aria-hidden />
+                Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+            <aside
+              className={cn("lg:block", mobileFiltersOpen ? "block" : "hidden")}
+              aria-label="Filters"
+            >
+              <div className="rounded-2xl border border-border bg-card p-5 shadow-soft lg:sticky lg:top-6">
+                {filterPanel}
+              </div>
+            </aside>
+
+            <div className="space-y-5">
+              <p className="text-sm text-muted-foreground">
+                {loading ? "Searching campus listings..." : `${total} listing${total === 1 ? "" : "s"} found`}
+              </p>
+
+              {loading ? (
+                <CardSkeletonGrid count={6} />
+              ) : items.length === 0 ? (
+                <EmptyState
+                  icon={activeFilterCount || filters.search ? SlidersHorizontal : Store}
+                  title="No listings match"
+                  description={
+                    activeFilterCount || filters.search
+                      ? "Try removing a filter or searching with different keywords."
+                      : "Nothing has been listed with these filters yet — check back soon."
+                  }
+                  actionLabel={activeFilterCount || filters.search ? "Clear filters" : undefined}
+                  onAction={
+                    activeFilterCount || filters.search
+                      ? () => {
+                          setFilters(INITIAL);
+                          setPage(1);
+                        }
+                      : undefined
+                  }
+                />
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {items.map((l) => (
+                      <ListingCard
+                        key={l.id}
+                        listing={l}
+                        saved={state.savedListings.includes(l.id)}
+                        onToggleSave={async () => {
+                          const isSaved = await toggleSaveListing(l.id);
+                          toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
+                        }}
+                      />
+                    ))}
+                  </div>
+                  {items.length < total ? (
+                    <div className="text-center pt-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => setPage((p) => p + 1)}
+                        disabled={loadingMore}
+                      >
+                        {loadingMore ? (
+                          <span className="flex items-center gap-2">
+                            <Loader2 className="h-4 w-4 animate-spin" /> Loading more...
+                          </span>
+                        ) : (
+                          `Load more listings (${total - items.length} remaining)`
+                        )}
+                      </Button>
+                    </div>
+                  ) : null}
+                </>
+              )}
+
+              <SafetyNotice />
+            </div>
+          </div>
+        </>
+      )}
+
+      {editingListing && (
+        <EditListingModal
+          open={!!editingListing}
+          onClose={() => setEditingListing(null)}
+          listingId={editingListing.id}
+          initialData={{
+            title: editingListing.title,
+            price: editingListing.price,
+            condition: editingListing.condition,
+            description: editingListing.description || "",
+            negotiable: editingListing.negotiable,
+            categorySlug: editingListing.category,
+            imageUrl: editingListing.images?.[0] || null,
+          }}
+          onSuccess={(updated) => {
+            const mapped = backendProductToListing(updated);
+            setMyItems((prev) => prev.map((item) => (item.id === mapped.id ? mapped : item)));
+            setItems((prev) => prev.map((item) => (item.id === mapped.id ? mapped : item)));
+          }}
+        />
+      )}
     </div>
   );
 }
