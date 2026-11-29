@@ -1,5 +1,5 @@
 import { api, setTokens, clearTokens, getRefreshToken, getAccessToken } from "@/lib/apiClient";
-import type { AuthResponse, AuthUser, LoginPayload, RegisterPayload } from "@/types/auth";
+import type { AuthResponse, AuthUser, LoginPayload, RegisterPayload, SendOtpResponse } from "@/types/auth";
 import {
   setState,
   resetDemoState,
@@ -18,6 +18,27 @@ function mapAuthUserToDemoUser(user: AuthUser): DemoUser {
     role: user.role,
     method: "email",
   };
+}
+
+/** Send 6-digit signup verification code to college email. */
+export async function sendSignupOtp(email: string): Promise<SendOtpResponse> {
+  return await api.post<SendOtpResponse>(
+    "/auth/signup/send-otp/",
+    { email },
+    { skipAuth: true },
+  );
+}
+
+/** Verify 6-digit signup code before registration. */
+export async function verifySignupOtp(
+  email: string,
+  otp_code: string,
+): Promise<{ success: boolean; message: string }> {
+  return await api.post<{ success: boolean; message: string }>(
+    "/auth/signup/verify-otp/",
+    { email, otp_code },
+    { skipAuth: true },
+  );
 }
 
 /** Authenticate with username/email and password against the Django backend. */

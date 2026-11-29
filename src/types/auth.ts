@@ -29,7 +29,23 @@ export interface RegisterPayload {
   phone_number?: string;
   password: string;
   password_confirm: string;
+  otp_code: string;
   role?: "STUDENT" | "EMPLOYER" | "ADMIN";
+}
+
+export interface SendOtpPayload {
+  email: string;
+}
+
+export interface SendOtpResponse {
+  success: boolean;
+  message: string;
+  dev_otp?: string;
+}
+
+export interface VerifyOtpPayload {
+  email: string;
+  otp_code: string;
 }
 
 export interface AuthResponse {

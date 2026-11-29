@@ -275,8 +275,8 @@ function DashboardPage() {
           </p>
         </Link>
 
-        <Link
-          to="/student/marketplace"
+        <a
+          href="/student/marketplace?view=my"
           className="group rounded-2xl border border-border bg-card p-4 shadow-soft transition-all hover:shadow-card hover:border-primary/40"
         >
           <div className="flex items-center justify-between">
@@ -290,7 +290,7 @@ function DashboardPage() {
             <span>Manage posted items</span>
             <ArrowRight className="h-3 w-3" aria-hidden />
           </p>
-        </Link>
+        </a>
 
         <Link
           to="/student/profile"
