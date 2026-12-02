@@ -10,25 +10,14 @@ import { CardSkeletonGrid } from "@/components/ui/kampnexa-skeleton";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input, Select } from "@/components/ui/kampnexa-input";
 import { SafetyNotice } from "@/components/StatusBadges";
-import {
-  LISTING_CATEGORIES,
-  CONDITIONS,
-  type Listing,
-  type ListingCategory,
-  type ProductCondition,
-} from "@/data/types";
-import {
-  backendProductToListing,
-  getCategories,
-  getProducts,
-  toggleSaveListing,
-  queryListings,
-} from "@/services/marketplaceService";
+import { CONDITIONS, type Listing, type ProductCondition } from "@/data/types";
+import { getCategories, getProducts, toggleSaveProduct } from "@/services/marketplaceService";
 import { getColleges } from "@/services/collegeService";
 import type { BackendCategory } from "@/types/marketplace";
-import { toBackendCondition } from "@/types/marketplace";
 import type { College } from "@/types/student";
 import { useKampnexa } from "@/hooks/useKampnexa";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { errorMessage } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/student/marketplace")({
@@ -85,7 +74,15 @@ function MarketplaceRouteComponent() {
 
 function MarketplacePage() {
   const state = useKampnexa();
-  const [filters, setFilters] = useState<Filters>(INITIAL);
+  const [filters, setFilters] = useState<Filters>(() => ({
+    ...INITIAL,
+    collegeId: state.collegeId ?? "all",
+  }));
+  const debouncedSearch = useDebouncedValue(filters.search.trim(), 350);
+  const debouncedMin = useDebouncedValue(filters.minPrice, 400);
+  const debouncedMax = useDebouncedValue(filters.maxPrice, 400);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -123,49 +120,27 @@ function MarketplacePage() {
       setLoadingMore(true);
     }
 
-    const conditionParam =
-      filters.conditions.length === 1 ? toBackendCondition(filters.conditions[0]) : undefined;
-
+    setLoadError(null);
     getProducts({
-      search: filters.search.trim() || undefined,
-      category: filters.category !== "all" ? filters.category : undefined,
-      college_id: filters.collegeId !== "all" ? filters.collegeId : undefined,
-      min_price: filters.minPrice ? Number(filters.minPrice) : undefined,
-      max_price: filters.maxPrice ? Number(filters.maxPrice) : undefined,
-      condition: conditionParam,
+      search: debouncedSearch || undefined,
+      category: filters.category,
+      collegeId: filters.collegeId,
+      minPrice: debouncedMin ? Number(debouncedMin) : undefined,
+      maxPrice: debouncedMax ? Number(debouncedMax) : undefined,
+      conditions: filters.conditions,
+      sort: filters.sort,
       page,
-      page_size: PAGE_SIZE,
+      pageSize: PAGE_SIZE,
     })
       .then((res) => {
         if (!active) return;
-        const mapped = res.results.map(backendProductToListing);
-
-        // Client-side sort if requested
-        if (filters.sort === "price-asc") {
-          mapped.sort((a, b) => a.price - b.price);
-        } else if (filters.sort === "price-desc") {
-          mapped.sort((a, b) => b.price - a.price);
-        }
-
-        setItems((prev) => (isFirstPage ? mapped : [...prev, ...mapped]));
-        setTotal(res.count);
+        setItems((prev) => (isFirstPage ? res.items : [...prev, ...res.items]));
+        setTotal(res.total);
       })
-      .catch(() => {
-        // Fallback to local prototype listings if network is offline
+      .catch((err) => {
         if (!active) return;
-        const fallback = queryListings({
-          search: filters.search || undefined,
-          category: (filters.category !== "all" ? filters.category : "all") as ListingCategory,
-          collegeId: filters.collegeId,
-          minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
-          maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
-          conditions: filters.conditions.length ? filters.conditions : undefined,
-          sort: filters.sort,
-          page: 1,
-          pageSize: page * PAGE_SIZE,
-        });
-        setItems(fallback.items);
-        setTotal(fallback.total);
+        if (isFirstPage) setItems([]);
+        setLoadError(errorMessage(err, "Couldn't load listings."));
       })
       .finally(() => {
         if (active) {
@@ -177,7 +152,18 @@ function MarketplacePage() {
     return () => {
       active = false;
     };
-  }, [filters, page]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    debouncedSearch,
+    debouncedMin,
+    debouncedMax,
+    filters.category,
+    filters.collegeId,
+    filters.conditions,
+    filters.sort,
+    page,
+    reloadKey,
+  ]);
 
   const activeFilterCount =
     (filters.category !== "all" ? 1 : 0) +
@@ -217,35 +203,20 @@ function MarketplacePage() {
           >
             All
           </button>
-          {categories.length > 0
-            ? categories.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => setFilter("category", c.slug)}
-                  className={cn(
-                    "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                    filters.category === c.slug
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-secondary text-secondary-foreground hover:bg-accent",
-                  )}
-                >
-                  {c.name}
-                </button>
-              ))
-            : LISTING_CATEGORIES.map((c) => (
-                <button
-                  key={c.value}
-                  onClick={() => setFilter("category", c.value)}
-                  className={cn(
-                    "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                    filters.category === c.value
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-secondary text-secondary-foreground hover:bg-accent",
-                  )}
-                >
-                  {c.label}
-                </button>
-              ))}
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => setFilter("category", c.slug)}
+              className={cn(
+                "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                filters.category === c.slug
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-secondary-foreground hover:bg-accent",
+              )}
+            >
+              {c.name}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -271,7 +242,7 @@ function MarketplacePage() {
             inputMode="numeric"
             placeholder="0"
             value={filters.minPrice}
-            onChange={(e) => setFilter("minPrice", e.target.value)}
+            onChange={(e) => setFilter("minPrice", e.target.value.replace(/\D/g, ""))}
           />
         </Field>
         <Field label="Max price (₹)" htmlFor="f-max">
@@ -280,7 +251,7 @@ function MarketplacePage() {
             inputMode="numeric"
             placeholder="50000"
             value={filters.maxPrice}
-            onChange={(e) => setFilter("maxPrice", e.target.value)}
+            onChange={(e) => setFilter("maxPrice", e.target.value.replace(/\D/g, ""))}
           />
         </Field>
       </div>
@@ -378,11 +349,23 @@ function MarketplacePage() {
 
         <div className="space-y-5">
           <p className="text-sm text-muted-foreground">
-            {loading ? "Searching campus listings..." : `${total} listing${total === 1 ? "" : "s"} found`}
+            {loading
+              ? "Searching campus listings..."
+              : `${total} listing${total === 1 ? "" : "s"} found`}
           </p>
 
           {loading ? (
             <CardSkeletonGrid count={6} />
+          ) : loadError ? (
+            <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-6 text-center text-sm text-destructive">
+              {loadError}{" "}
+              <button
+                className="font-semibold underline"
+                onClick={() => setReloadKey((k) => k + 1)}
+              >
+                Try again
+              </button>
+            </div>
           ) : items.length === 0 ? (
             <EmptyState
               icon={activeFilterCount || filters.search ? SlidersHorizontal : Store}
@@ -409,10 +392,17 @@ function MarketplacePage() {
                   <ListingCard
                     key={l.id}
                     listing={l}
-                    saved={state.savedListings.includes(l.id)}
+                    saved={l.isSaved}
                     onToggleSave={async () => {
-                      const isSaved = await toggleSaveListing(l.id);
-                      toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
+                      try {
+                        const isSaved = await toggleSaveProduct(l.id);
+                        setItems((prev) =>
+                          prev.map((x) => (x.id === l.id ? { ...x, isSaved } : x)),
+                        );
+                        toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
+                      } catch (err) {
+                        toast.error(errorMessage(err));
+                      }
                     }}
                   />
                 ))}

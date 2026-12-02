@@ -22,8 +22,12 @@ import {
   verifyCollegeOtp,
   submitCollegeVerification,
 } from "@/services/profileService";
-import type { StudentProfileData } from "@/types/student";
+import type { College, StudentProfileData } from "@/types/student";
 import { useKampnexa } from "@/hooks/useKampnexa";
+import { useRequireStudent } from "@/hooks/useRequireStudent";
+import { errorMessage } from "@/lib/apiClient";
+
+const RESEND_SECONDS = 60;
 
 export const Route = createFileRoute("/verify-college")({
   head: () => ({
@@ -47,7 +51,11 @@ export const Route = createFileRoute("/verify-college")({
 function VerifyCollegePage() {
   const navigate = useNavigate();
   const state = useKampnexa();
+  const allowed = useRequireStudent();
   const [profile, setProfile] = useState<StudentProfileData | null>(null);
+  const [colleges, setColleges] = useState<College[]>([]);
+  const [changingCollege, setChangingCollege] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const [sel, setSel] = useState({
@@ -73,6 +81,13 @@ function VerifyCollegePage() {
   }>({});
 
   useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [cooldown]);
+
+  useEffect(() => {
+    if (!allowed) return;
     let mounted = true;
     getStudentProfile()
       .then((p) => {
@@ -97,15 +112,17 @@ function VerifyCollegePage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [allowed]);
 
   // When college is not yet selected, treat status as unverified
   const rawStatus = profile?.college_verification_status || state.verification;
   const hasCollege = !!(profile?.college?.id || sel.collegeId);
   const verificationStatus: "unverified" | "pending" | "verified" | "rejected" =
-    !hasCollege || rawStatus === "unverified" ? "unverified" : (rawStatus as any) || "unverified";
+    !hasCollege || !rawStatus ? "unverified" : rawStatus;
 
-  const isVerified = verificationStatus === "verified" && !!profile?.college;
+  const isVerified = verificationStatus === "verified" && !!profile?.college && !changingCollege;
+  const selectedCollege = colleges.find((c) => c.id === sel.collegeId);
+  const allowedDomains = selectedCollege?.email_domains ?? [];
 
   const steps: FlowStep[] = [
     { key: "account", label: "Account", done: true, current: false },
@@ -138,16 +155,13 @@ function VerifyCollegePage() {
     try {
       const res = await sendCollegeVerificationOtp(sel.collegeId, emailTrimmed);
       setOtpSent(true);
-      if (res.dev_otp) {
-        setDevOtpHint(res.dev_otp);
-        toast.success(`Verification code sent! (Dev OTP: ${res.dev_otp})`, {
-          duration: 10000,
-        });
-      } else {
-        toast.success(`Verification code sent to ${emailTrimmed}.`);
-      }
-    } catch {
-      toast.error("Failed to send verification code. Please check college selection and email.");
+      setCooldown(RESEND_SECONDS);
+      setDevOtpHint(res.dev_otp ?? null);
+      toast.success(res.message || `Verification code sent to ${emailTrimmed}.`);
+    } catch (err) {
+      const msg = errorMessage(err, "Failed to send verification code.");
+      setErrors((prev) => ({ ...prev, collegeEmail: msg }));
+      toast.error(msg);
     } finally {
       setSendingOtp(false);
     }
@@ -165,15 +179,18 @@ function VerifyCollegePage() {
 
     try {
       const res = await verifyCollegeOtp(sel.collegeId, collegeEmail.trim(), trimmedOtp);
-      toast.success(res.message || "College affiliation verified successfully!");
+      toast.success(res.message || "College verified!");
       const updated = await getStudentProfile();
       setProfile(updated);
-    } catch {
+      setChangingCollege(false);
+      setOtpSent(false);
+      setOtp("");
+      setDevOtpHint(null);
+    } catch (err) {
       setErrors((prev) => ({
         ...prev,
-        otp: "Invalid or expired OTP code. Please check or request a new code.",
+        otp: errorMessage(err, "Invalid or expired code. Request a new one."),
       }));
-      toast.error("Verification failed. Please check the code.");
     } finally {
       setVerifyingOtp(false);
     }
@@ -190,17 +207,17 @@ function VerifyCollegePage() {
     setManualSubmitting(true);
     try {
       await submitCollegeVerification(sel.collegeId);
-      toast.success("Verification request submitted for admin review.");
+      toast.success("Request submitted. Our team will review it shortly.");
       const updatedProfile = await getStudentProfile();
       setProfile(updatedProfile);
-    } catch {
-      toast.error("Failed to submit verification request. Please try again.");
+    } catch (err) {
+      toast.error(errorMessage(err, "Failed to submit verification request."));
     } finally {
       setManualSubmitting(false);
     }
   };
 
-  if (loading) {
+  if (!allowed || loading) {
     return (
       <AuthLayout
         title="Verify your college"
@@ -243,20 +260,40 @@ function VerifyCollegePage() {
             <Button
               className="w-full justify-center"
               size="lg"
-              onClick={() => navigate({ to: "/complete-profile" })}
+              onClick={() =>
+                navigate({
+                  to: profile?.is_profile_completed ? "/student/dashboard" : "/complete-profile",
+                })
+              }
             >
-              Continue to profile setup →
+              {profile?.is_profile_completed ? "Go to dashboard →" : "Continue to profile setup →"}
             </Button>
+            <button
+              type="button"
+              onClick={() => setChangingCollege(true)}
+              className="w-full text-center text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+            >
+              Moved to a different college? Verify again
+            </button>
           </div>
         ) : (
           /* State: Unverified / Needs Email OTP Verification */
           <div className="space-y-5">
+            {verificationStatus === "pending" && !changingCollege ? (
+              <div className="flex items-start gap-2.5 rounded-xl border border-warning/30 bg-warning/10 p-3.5 text-xs text-foreground">
+                <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+                <span>
+                  Your manual verification request is waiting for review. You can verify instantly
+                  with your college email below.
+                </span>
+              </div>
+            ) : null}
             {verificationStatus === "rejected" ? (
               <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-xs text-destructive">
                 <CircleX className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 <span>
-                  Previous verification request was rejected. Please select your institution and verify
-                  via email OTP.
+                  Previous verification request was rejected. Please select your institution and
+                  verify via email OTP.
                 </span>
               </div>
             ) : null}
@@ -268,7 +305,12 @@ function VerifyCollegePage() {
                 state={sel.state}
                 city={sel.city}
                 collegeId={sel.collegeId}
-                onChange={setSel}
+                onChange={(next) => {
+                  setSel(next);
+                  setOtpSent(false);
+                  setOtp("");
+                }}
+                onCollegesLoaded={setColleges}
                 errors={errors}
               />
             </div>
@@ -278,7 +320,11 @@ function VerifyCollegePage() {
               label="College Email Address"
               htmlFor="verify-college-email"
               error={errors.collegeEmail}
-              hint="We will send a 6-digit verification code to this institutional address."
+              hint={
+                allowedDomains.length
+                  ? `Use your ${allowedDomains.map((d) => "@" + d).join(" or ")} email. We'll send a 6-digit code.`
+                  : "Use your official college email. We'll send a 6-digit code to it."
+              }
               required
             >
               <div className="relative">
@@ -333,17 +379,17 @@ function VerifyCollegePage() {
                   <button
                     type="button"
                     onClick={handleSendOtp}
-                    disabled={sendingOtp}
-                    className="text-xs font-semibold text-primary hover:underline"
+                    disabled={sendingOtp || cooldown > 0}
+                    className="text-xs font-semibold text-primary hover:underline disabled:text-muted-foreground disabled:no-underline"
                   >
-                    Resend code
+                    {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
                   </button>
                 </div>
 
                 {devOtpHint ? (
                   <div className="flex items-center justify-between rounded-xl bg-primary/10 px-3 py-2 text-xs font-medium text-primary">
                     <span>
-                      Dev OTP Code: <strong>{devOtpHint}</strong>
+                      Development mode code: <strong>{devOtpHint}</strong>
                     </span>
                     <button
                       type="button"
@@ -391,7 +437,8 @@ function VerifyCollegePage() {
                     </>
                   ) : (
                     <>
-                      <ShieldCheck className="mr-2 h-4 w-4" /> Verify Email &amp; Complete Affiliation
+                      <ShieldCheck className="mr-2 h-4 w-4" /> Verify Email &amp; Complete
+                      Affiliation
                     </>
                   )}
                 </Button>

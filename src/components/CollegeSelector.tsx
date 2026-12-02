@@ -1,41 +1,50 @@
 import { useEffect, useMemo, useState } from "react";
 import { getColleges, extractStates, extractCitiesForState } from "@/services/collegeService";
 import type { College } from "@/types/student";
-import { COLLEGES as fallbackColleges } from "@/data/colleges";
 import { Field, Select } from "@/components/ui/kampnexa-input";
 
-/** Cascading state → city → college selector backed by the Django backend with fallback. */
+/** Cascading state → city → college selector backed by the college directory API. */
 export function CollegeSelector({
   state,
   city,
   collegeId,
   onChange,
+  onCollegesLoaded,
   errors,
 }: {
   state: string;
   city: string;
   collegeId: string;
   onChange: (next: { state: string; city: string; collegeId: string }) => void;
+  onCollegesLoaded?: (colleges: College[]) => void;
   errors?: { state?: string; city?: string; collegeId?: string };
 }) {
-  const [colleges, setColleges] = useState<College[]>(fallbackColleges);
+  const [colleges, setColleges] = useState<College[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let mounted = true;
+    setLoading(true);
+    setLoadError(null);
     getColleges()
       .then((list) => {
-        if (mounted && list && list.length > 0) {
-          setColleges(list);
-        }
+        if (!mounted) return;
+        setColleges(list);
+        onCollegesLoaded?.(list);
       })
       .catch(() => {
-        // Fallback already set
+        if (mounted) setLoadError("Couldn't load the college list.");
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
       });
-
     return () => {
       mounted = false;
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
   const states = useMemo(() => extractStates(colleges), [colleges]);
   const cities = useMemo(
@@ -47,15 +56,31 @@ export function CollegeSelector({
     [colleges, state, city],
   );
 
+  if (loadError) {
+    return (
+      <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+        {loadError}{" "}
+        <button
+          type="button"
+          className="font-semibold underline"
+          onClick={() => setAttempt((n) => n + 1)}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="grid gap-4 sm:grid-cols-3">
       <Field label="State" htmlFor="college-state" error={errors?.state} required>
         <Select
           id="college-state"
           value={state}
+          disabled={loading}
           onChange={(e) => onChange({ state: e.target.value, city: "", collegeId: "" })}
         >
-          <option value="">Select state</option>
+          <option value="">{loading ? "Loading…" : "Select state"}</option>
           {states.map((s) => (
             <option key={s} value={s}>
               {s}
@@ -98,5 +123,3 @@ export function CollegeSelector({
     </div>
   );
 }
-
-export { fallbackColleges as COLLEGES };

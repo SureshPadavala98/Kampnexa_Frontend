@@ -11,10 +11,19 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CompleteProfileRouteImport } from './routes/complete-profile'
+import { Route as EmployerRouteImport } from './routes/employer'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as VerifyCollegeRouteImport } from './routes/verify-college'
+import { Route as EmployerIndexRouteImport } from './routes/employer.index'
+import { Route as EmployerApplicationsRouteImport } from './routes/employer.applications'
+import { Route as EmployerDashboardRouteImport } from './routes/employer.dashboard'
+import { Route as EmployerMessagesRouteImport } from './routes/employer.messages'
+import { Route as EmployerNotificationsRouteImport } from './routes/employer.notifications'
+import { Route as EmployerOpportunitiesRouteImport } from './routes/employer.opportunities'
+import { Route as EmployerProfileRouteImport } from './routes/employer.profile'
 import { Route as StudentIndexRouteImport } from './routes/student.index'
 import { Route as StudentApplicationsRouteImport } from './routes/student.applications'
 import { Route as StudentDashboardRouteImport } from './routes/student.dashboard'
@@ -26,6 +35,9 @@ import { Route as StudentProfileRouteImport } from './routes/student.profile'
 import { Route as StudentResumeRouteImport } from './routes/student.resume'
 import { Route as StudentSavedRouteImport } from './routes/student.saved'
 import { Route as StudentSellRouteImport } from './routes/student.sell'
+import { Route as EmployerApplicationsApplicationIdRouteImport } from './routes/employer.applications.$applicationId'
+import { Route as EmployerOpportunitiesOpportunityIdRouteImport } from './routes/employer.opportunities.$opportunityId'
+import { Route as EmployerOpportunitiesNewRouteImport } from './routes/employer.opportunities.new'
 import { Route as StudentMarketplaceListingIdRouteImport } from './routes/student.marketplace.$listingId'
 import { Route as StudentOpportunitiesOpportunityIdRouteImport } from './routes/student.opportunities.$opportunityId'
 
@@ -37,6 +49,16 @@ const IndexRoute = IndexRouteImport.update({
 const CompleteProfileRoute = CompleteProfileRouteImport.update({
   id: '/complete-profile',
   path: '/complete-profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmployerRoute = EmployerRouteImport.update({
+  id: '/employer',
+  path: '/employer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -58,6 +80,41 @@ const VerifyCollegeRoute = VerifyCollegeRouteImport.update({
   id: '/verify-college',
   path: '/verify-college',
   getParentRoute: () => rootRouteImport,
+} as any)
+const EmployerIndexRoute = EmployerIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerApplicationsRoute = EmployerApplicationsRouteImport.update({
+  id: '/applications',
+  path: '/applications',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerDashboardRoute = EmployerDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerMessagesRoute = EmployerMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerNotificationsRoute = EmployerNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerOpportunitiesRoute = EmployerOpportunitiesRouteImport.update({
+  id: '/opportunities',
+  path: '/opportunities',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerProfileRoute = EmployerProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => EmployerRoute,
 } as any)
 const StudentIndexRoute = StudentIndexRouteImport.update({
   id: '/',
@@ -114,6 +171,24 @@ const StudentSellRoute = StudentSellRouteImport.update({
   path: '/sell',
   getParentRoute: () => StudentRoute,
 } as any)
+const EmployerApplicationsApplicationIdRoute =
+  EmployerApplicationsApplicationIdRouteImport.update({
+    id: '/$applicationId',
+    path: '/$applicationId',
+    getParentRoute: () => EmployerApplicationsRoute,
+  } as any)
+const EmployerOpportunitiesOpportunityIdRoute =
+  EmployerOpportunitiesOpportunityIdRouteImport.update({
+    id: '/$opportunityId',
+    path: '/$opportunityId',
+    getParentRoute: () => EmployerOpportunitiesRoute,
+  } as any)
+const EmployerOpportunitiesNewRoute =
+  EmployerOpportunitiesNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => EmployerOpportunitiesRoute,
+  } as any)
 const StudentMarketplaceListingIdRoute =
   StudentMarketplaceListingIdRouteImport.update({
     id: '/$listingId',
@@ -130,10 +205,18 @@ const StudentOpportunitiesOpportunityIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/complete-profile': typeof CompleteProfileRoute
+  '/employer': typeof EmployerRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/student': typeof StudentRouteWithChildren
   '/verify-college': typeof VerifyCollegeRoute
+  '/employer/applications': typeof EmployerApplicationsRouteWithChildren
+  '/employer/dashboard': typeof EmployerDashboardRoute
+  '/employer/messages': typeof EmployerMessagesRoute
+  '/employer/notifications': typeof EmployerNotificationsRoute
+  '/employer/opportunities': typeof EmployerOpportunitiesRouteWithChildren
+  '/employer/profile': typeof EmployerProfileRoute
   '/student/applications': typeof StudentApplicationsRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/student/marketplace': typeof StudentMarketplaceRouteWithChildren
@@ -144,16 +227,27 @@ export interface FileRoutesByFullPath {
   '/student/resume': typeof StudentResumeRoute
   '/student/saved': typeof StudentSavedRoute
   '/student/sell': typeof StudentSellRoute
+  '/employer/': typeof EmployerIndexRoute
   '/student/': typeof StudentIndexRoute
+  '/employer/applications/$applicationId': typeof EmployerApplicationsApplicationIdRoute
+  '/employer/opportunities/$opportunityId': typeof EmployerOpportunitiesOpportunityIdRoute
+  '/employer/opportunities/new': typeof EmployerOpportunitiesNewRoute
   '/student/marketplace/$listingId': typeof StudentMarketplaceListingIdRoute
   '/student/opportunities/$opportunityId': typeof StudentOpportunitiesOpportunityIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/complete-profile': typeof CompleteProfileRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/verify-college': typeof VerifyCollegeRoute
+  '/employer/applications': typeof EmployerApplicationsRouteWithChildren
+  '/employer/dashboard': typeof EmployerDashboardRoute
+  '/employer/messages': typeof EmployerMessagesRoute
+  '/employer/notifications': typeof EmployerNotificationsRoute
+  '/employer/opportunities': typeof EmployerOpportunitiesRouteWithChildren
+  '/employer/profile': typeof EmployerProfileRoute
   '/student/applications': typeof StudentApplicationsRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/student/marketplace': typeof StudentMarketplaceRouteWithChildren
@@ -164,7 +258,11 @@ export interface FileRoutesByTo {
   '/student/resume': typeof StudentResumeRoute
   '/student/saved': typeof StudentSavedRoute
   '/student/sell': typeof StudentSellRoute
+  '/employer': typeof EmployerIndexRoute
   '/student': typeof StudentIndexRoute
+  '/employer/applications/$applicationId': typeof EmployerApplicationsApplicationIdRoute
+  '/employer/opportunities/$opportunityId': typeof EmployerOpportunitiesOpportunityIdRoute
+  '/employer/opportunities/new': typeof EmployerOpportunitiesNewRoute
   '/student/marketplace/$listingId': typeof StudentMarketplaceListingIdRoute
   '/student/opportunities/$opportunityId': typeof StudentOpportunitiesOpportunityIdRoute
 }
@@ -172,10 +270,18 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/complete-profile': typeof CompleteProfileRoute
+  '/employer': typeof EmployerRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/student': typeof StudentRouteWithChildren
   '/verify-college': typeof VerifyCollegeRoute
+  '/employer/applications': typeof EmployerApplicationsRouteWithChildren
+  '/employer/dashboard': typeof EmployerDashboardRoute
+  '/employer/messages': typeof EmployerMessagesRoute
+  '/employer/notifications': typeof EmployerNotificationsRoute
+  '/employer/opportunities': typeof EmployerOpportunitiesRouteWithChildren
+  '/employer/profile': typeof EmployerProfileRoute
   '/student/applications': typeof StudentApplicationsRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/student/marketplace': typeof StudentMarketplaceRouteWithChildren
@@ -186,7 +292,11 @@ export interface FileRoutesById {
   '/student/resume': typeof StudentResumeRoute
   '/student/saved': typeof StudentSavedRoute
   '/student/sell': typeof StudentSellRoute
+  '/employer/': typeof EmployerIndexRoute
   '/student/': typeof StudentIndexRoute
+  '/employer/applications/$applicationId': typeof EmployerApplicationsApplicationIdRoute
+  '/employer/opportunities/$opportunityId': typeof EmployerOpportunitiesOpportunityIdRoute
+  '/employer/opportunities/new': typeof EmployerOpportunitiesNewRoute
   '/student/marketplace/$listingId': typeof StudentMarketplaceListingIdRoute
   '/student/opportunities/$opportunityId': typeof StudentOpportunitiesOpportunityIdRoute
 }
@@ -195,10 +305,18 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/complete-profile'
+    | '/employer'
+    | '/forgot-password'
     | '/login'
     | '/signup'
     | '/student'
     | '/verify-college'
+    | '/employer/applications'
+    | '/employer/dashboard'
+    | '/employer/messages'
+    | '/employer/notifications'
+    | '/employer/opportunities'
+    | '/employer/profile'
     | '/student/applications'
     | '/student/dashboard'
     | '/student/marketplace'
@@ -209,16 +327,27 @@ export interface FileRouteTypes {
     | '/student/resume'
     | '/student/saved'
     | '/student/sell'
+    | '/employer/'
     | '/student/'
+    | '/employer/applications/$applicationId'
+    | '/employer/opportunities/$opportunityId'
+    | '/employer/opportunities/new'
     | '/student/marketplace/$listingId'
     | '/student/opportunities/$opportunityId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/complete-profile'
+    | '/forgot-password'
     | '/login'
     | '/signup'
     | '/verify-college'
+    | '/employer/applications'
+    | '/employer/dashboard'
+    | '/employer/messages'
+    | '/employer/notifications'
+    | '/employer/opportunities'
+    | '/employer/profile'
     | '/student/applications'
     | '/student/dashboard'
     | '/student/marketplace'
@@ -229,17 +358,29 @@ export interface FileRouteTypes {
     | '/student/resume'
     | '/student/saved'
     | '/student/sell'
+    | '/employer'
     | '/student'
+    | '/employer/applications/$applicationId'
+    | '/employer/opportunities/$opportunityId'
+    | '/employer/opportunities/new'
     | '/student/marketplace/$listingId'
     | '/student/opportunities/$opportunityId'
   id:
     | '__root__'
     | '/'
     | '/complete-profile'
+    | '/employer'
+    | '/forgot-password'
     | '/login'
     | '/signup'
     | '/student'
     | '/verify-college'
+    | '/employer/applications'
+    | '/employer/dashboard'
+    | '/employer/messages'
+    | '/employer/notifications'
+    | '/employer/opportunities'
+    | '/employer/profile'
     | '/student/applications'
     | '/student/dashboard'
     | '/student/marketplace'
@@ -250,7 +391,11 @@ export interface FileRouteTypes {
     | '/student/resume'
     | '/student/saved'
     | '/student/sell'
+    | '/employer/'
     | '/student/'
+    | '/employer/applications/$applicationId'
+    | '/employer/opportunities/$opportunityId'
+    | '/employer/opportunities/new'
     | '/student/marketplace/$listingId'
     | '/student/opportunities/$opportunityId'
   fileRoutesById: FileRoutesById
@@ -258,6 +403,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CompleteProfileRoute: typeof CompleteProfileRoute
+  EmployerRoute: typeof EmployerRouteWithChildren
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
   StudentRoute: typeof StudentRouteWithChildren
@@ -278,6 +425,20 @@ declare module '@tanstack/react-router' {
       path: '/complete-profile'
       fullPath: '/complete-profile'
       preLoaderRoute: typeof CompleteProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/employer': {
+      id: '/employer'
+      path: '/employer'
+      fullPath: '/employer'
+      preLoaderRoute: typeof EmployerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -307,6 +468,55 @@ declare module '@tanstack/react-router' {
       fullPath: '/verify-college'
       preLoaderRoute: typeof VerifyCollegeRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/employer/': {
+      id: '/employer/'
+      path: '/'
+      fullPath: '/employer/'
+      preLoaderRoute: typeof EmployerIndexRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/applications': {
+      id: '/employer/applications'
+      path: '/applications'
+      fullPath: '/employer/applications'
+      preLoaderRoute: typeof EmployerApplicationsRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/dashboard': {
+      id: '/employer/dashboard'
+      path: '/dashboard'
+      fullPath: '/employer/dashboard'
+      preLoaderRoute: typeof EmployerDashboardRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/messages': {
+      id: '/employer/messages'
+      path: '/messages'
+      fullPath: '/employer/messages'
+      preLoaderRoute: typeof EmployerMessagesRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/notifications': {
+      id: '/employer/notifications'
+      path: '/notifications'
+      fullPath: '/employer/notifications'
+      preLoaderRoute: typeof EmployerNotificationsRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/opportunities': {
+      id: '/employer/opportunities'
+      path: '/opportunities'
+      fullPath: '/employer/opportunities'
+      preLoaderRoute: typeof EmployerOpportunitiesRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/profile': {
+      id: '/employer/profile'
+      path: '/profile'
+      fullPath: '/employer/profile'
+      preLoaderRoute: typeof EmployerProfileRouteImport
+      parentRoute: typeof EmployerRoute
     }
     '/student/': {
       id: '/student/'
@@ -385,6 +595,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudentSellRouteImport
       parentRoute: typeof StudentRoute
     }
+    '/employer/applications/$applicationId': {
+      id: '/employer/applications/$applicationId'
+      path: '/$applicationId'
+      fullPath: '/employer/applications/$applicationId'
+      preLoaderRoute: typeof EmployerApplicationsApplicationIdRouteImport
+      parentRoute: typeof EmployerApplicationsRoute
+    }
+    '/employer/opportunities/$opportunityId': {
+      id: '/employer/opportunities/$opportunityId'
+      path: '/$opportunityId'
+      fullPath: '/employer/opportunities/$opportunityId'
+      preLoaderRoute: typeof EmployerOpportunitiesOpportunityIdRouteImport
+      parentRoute: typeof EmployerOpportunitiesRoute
+    }
+    '/employer/opportunities/new': {
+      id: '/employer/opportunities/new'
+      path: '/new'
+      fullPath: '/employer/opportunities/new'
+      preLoaderRoute: typeof EmployerOpportunitiesNewRouteImport
+      parentRoute: typeof EmployerOpportunitiesRoute
+    }
     '/student/marketplace/$listingId': {
       id: '/student/marketplace/$listingId'
       path: '/$listingId'
@@ -401,6 +632,58 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface EmployerApplicationsRouteChildren {
+  EmployerApplicationsApplicationIdRoute: typeof EmployerApplicationsApplicationIdRoute
+}
+
+const EmployerApplicationsRouteChildren: EmployerApplicationsRouteChildren = {
+  EmployerApplicationsApplicationIdRoute:
+    EmployerApplicationsApplicationIdRoute,
+}
+
+const EmployerApplicationsRouteWithChildren =
+  EmployerApplicationsRoute._addFileChildren(EmployerApplicationsRouteChildren)
+
+interface EmployerOpportunitiesRouteChildren {
+  EmployerOpportunitiesOpportunityIdRoute: typeof EmployerOpportunitiesOpportunityIdRoute
+  EmployerOpportunitiesNewRoute: typeof EmployerOpportunitiesNewRoute
+}
+
+const EmployerOpportunitiesRouteChildren: EmployerOpportunitiesRouteChildren = {
+  EmployerOpportunitiesOpportunityIdRoute:
+    EmployerOpportunitiesOpportunityIdRoute,
+  EmployerOpportunitiesNewRoute: EmployerOpportunitiesNewRoute,
+}
+
+const EmployerOpportunitiesRouteWithChildren =
+  EmployerOpportunitiesRoute._addFileChildren(
+    EmployerOpportunitiesRouteChildren,
+  )
+
+interface EmployerRouteChildren {
+  EmployerApplicationsRoute: typeof EmployerApplicationsRouteWithChildren
+  EmployerDashboardRoute: typeof EmployerDashboardRoute
+  EmployerMessagesRoute: typeof EmployerMessagesRoute
+  EmployerNotificationsRoute: typeof EmployerNotificationsRoute
+  EmployerOpportunitiesRoute: typeof EmployerOpportunitiesRouteWithChildren
+  EmployerProfileRoute: typeof EmployerProfileRoute
+  EmployerIndexRoute: typeof EmployerIndexRoute
+}
+
+const EmployerRouteChildren: EmployerRouteChildren = {
+  EmployerApplicationsRoute: EmployerApplicationsRouteWithChildren,
+  EmployerDashboardRoute: EmployerDashboardRoute,
+  EmployerMessagesRoute: EmployerMessagesRoute,
+  EmployerNotificationsRoute: EmployerNotificationsRoute,
+  EmployerOpportunitiesRoute: EmployerOpportunitiesRouteWithChildren,
+  EmployerProfileRoute: EmployerProfileRoute,
+  EmployerIndexRoute: EmployerIndexRoute,
+}
+
+const EmployerRouteWithChildren = EmployerRoute._addFileChildren(
+  EmployerRouteChildren,
+)
 
 interface StudentMarketplaceRouteChildren {
   StudentMarketplaceListingIdRoute: typeof StudentMarketplaceListingIdRoute
@@ -459,6 +742,8 @@ const StudentRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CompleteProfileRoute: CompleteProfileRoute,
+  EmployerRoute: EmployerRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
   StudentRoute: StudentRouteWithChildren,

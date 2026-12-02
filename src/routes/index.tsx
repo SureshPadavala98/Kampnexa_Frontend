@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Store,
@@ -23,9 +23,12 @@ import { ListingCard } from "@/components/ListingCard";
 import { OpportunityCard } from "@/components/OpportunityCard";
 import { Button } from "@/components/ui/kampnexa-button";
 import { SectionHeading } from "@/components/ui/kampnexa-tabs";
-import { queryListings, toggleSaveListing } from "@/services/marketplaceService";
-import { queryOpportunities, toggleSaveOpportunity } from "@/services/opportunityService";
-import { useKampnexa } from "@/hooks/useKampnexa";
+import { getProducts, toggleSaveProduct } from "@/services/marketplaceService";
+import { getOpportunities, toggleSaveOpportunity } from "@/services/opportunityService";
+import { useStudentAction } from "@/hooks/useStudentAction";
+import { errorMessage } from "@/lib/apiClient";
+import { CardSkeletonGrid } from "@/components/ui/kampnexa-skeleton";
+import type { Listing, Opportunity } from "@/data/types";
 import heroIllustration from "@/assets/hero-illustration.png";
 
 export const Route = createFileRoute("/")({
@@ -98,33 +101,43 @@ const STEPS = [
 ];
 
 function LandingPage() {
-  const state = useKampnexa();
-  const [savedListings, setSavedListings] = useState(() => new Set(state.savedListings));
-  const [savedOpps, setSavedOpps] = useState(() => new Set(state.savedOpportunities));
+  const ensureStudent = useStudentAction();
+  const [featured, setFeatured] = useState<Listing[] | null>(null);
+  const [popular, setPopular] = useState<Opportunity[] | null>(null);
 
-  const featured = queryListings({ sort: "newest", pageSize: 6 });
-  const popular = queryOpportunities({ sort: "newest" }).slice(0, 6);
+  useEffect(() => {
+    let mounted = true;
+    getProducts({ sort: "newest", pageSize: 6 })
+      .then((page) => mounted && setFeatured(page.items))
+      .catch(() => mounted && setFeatured([]));
+    getOpportunities({ sort: "newest", page_size: 6 })
+      .then((page) => mounted && setPopular(page.items))
+      .catch(() => mounted && setPopular([]));
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
-  const toggleListing = (id: string) => {
-    const saved = toggleSaveListing(id);
-    setSavedListings((prev) => {
-      const next = new Set(prev);
-      if (saved) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-    toast.success(saved ? "Saved to your list." : "Removed from saved.");
+  const toggleListing = async (id: string) => {
+    if (!ensureStudent()) return;
+    try {
+      const saved = await toggleSaveProduct(id);
+      setFeatured((prev) => prev?.map((l) => (l.id === id ? { ...l, isSaved: saved } : l)) ?? prev);
+      toast.success(saved ? "Saved to your list." : "Removed from saved.");
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't update saved items."));
+    }
   };
 
-  const toggleOpp = (id: string) => {
-    const saved = toggleSaveOpportunity(id);
-    setSavedOpps((prev) => {
-      const next = new Set(prev);
-      if (saved) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-    toast.success(saved ? "Saved opportunity." : "Removed from saved.");
+  const toggleOpp = async (id: string) => {
+    if (!ensureStudent()) return;
+    try {
+      const saved = await toggleSaveOpportunity(id);
+      setPopular((prev) => prev?.map((o) => (o.id === id ? { ...o, isSaved: saved } : o)) ?? prev);
+      toast.success(saved ? "Saved opportunity." : "Removed from saved.");
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't update saved items."));
+    }
   };
 
   return (
@@ -166,9 +179,9 @@ function LandingPage() {
               </div>
               <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 text-center">
                 {[
-                  ["8+", "Colleges onboard (demo)"],
                   ["₹0", "Fees for students"],
-                  ["100%", "On-campus meetups"],
+                  ["✓", "Verified colleges"],
+                  ["1:1", "In-app chat"],
                 ].map(([value, label]) => (
                   <div
                     key={label}
@@ -229,16 +242,24 @@ function LandingPage() {
                 </Link>
               }
             />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {featured.items.map((listing) => (
-                <ListingCard
-                  key={listing.id}
-                  listing={listing}
-                  saved={savedListings.has(listing.id)}
-                  onToggleSave={() => toggleListing(listing.id)}
-                />
-              ))}
-            </div>
+            {featured === null ? (
+              <CardSkeletonGrid count={3} />
+            ) : featured.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                No listings yet — be the first to sell something on your campus.
+              </p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {featured.map((listing) => (
+                  <ListingCard
+                    key={listing.id}
+                    listing={listing}
+                    saved={listing.isSaved}
+                    onToggleSave={() => toggleListing(listing.id)}
+                  />
+                ))}
+              </div>
+            )}
           </PageContainer>
         </section>
 
@@ -255,16 +276,25 @@ function LandingPage() {
               </Link>
             }
           />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {popular.map((o) => (
-              <OpportunityCard
-                key={o.id}
-                opportunity={o}
-                saved={savedOpps.has(o.id)}
-                onToggleSave={() => toggleOpp(o.id)}
-              />
-            ))}
-          </div>
+          {popular === null ? (
+            <CardSkeletonGrid count={3} />
+          ) : popular.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+              New opportunities are posted regularly. Check back soon.
+            </p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {popular.map((o) => (
+                <OpportunityCard
+                  key={o.id}
+                  opportunity={o}
+                  saved={o.isSaved}
+                  applied={o.hasApplied}
+                  onToggleSave={() => toggleOpp(o.id)}
+                />
+              ))}
+            </div>
+          )}
         </PageContainer>
 
         {/* How it works */}
@@ -417,6 +447,13 @@ function LandingPage() {
                 className="inline-flex h-12 items-center rounded-xl border border-white/40 px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-white/10"
               >
                 Browse Opportunities
+              </Link>
+              <Link
+                to="/signup"
+                search={{ role: "employer" }}
+                className="inline-flex h-12 items-center rounded-xl border border-white/40 px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-white/10"
+              >
+                Hiring? Post an opportunity
               </Link>
             </div>
           </div>

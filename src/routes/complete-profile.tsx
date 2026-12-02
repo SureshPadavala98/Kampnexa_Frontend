@@ -4,14 +4,11 @@ import { toast } from "sonner";
 import { AuthLayout, type FlowStep } from "@/components/layout/AuthLayout";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input, Select } from "@/components/ui/kampnexa-input";
-import {
-  getStudentProfile,
-  updateStudentProfile,
-  createSkill,
-} from "@/services/profileService";
+import { getStudentProfile, updateStudentProfile, createSkill } from "@/services/profileService";
 import { ACADEMIC_YEARS, type StudentProfileData } from "@/types/student";
 import { useKampnexa } from "@/hooks/useKampnexa";
-import { ApiError } from "@/lib/apiClient";
+import { errorMessage } from "@/lib/apiClient";
+import { useRequireStudent } from "@/hooks/useRequireStudent";
 import { Loader2, AlertCircle } from "lucide-react";
 
 export const Route = createFileRoute("/complete-profile")({
@@ -38,6 +35,7 @@ export const Route = createFileRoute("/complete-profile")({
 function CompleteProfilePage() {
   const navigate = useNavigate();
   const state = useKampnexa();
+  const allowed = useRequireStudent();
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -56,6 +54,7 @@ function CompleteProfilePage() {
   });
 
   useEffect(() => {
+    if (!allowed) return;
     let mounted = true;
     getStudentProfile()
       .then((profile) => {
@@ -71,19 +70,18 @@ function CompleteProfilePage() {
           contactPhone: profile.contact_phone || "",
         });
       })
-      .catch(() => {
-        // Fall back to local store if profile call fails (e.g. offline or demo)
-      })
+      .catch((err) => mounted && setServerError(errorMessage(err, "Couldn't load your profile.")))
       .finally(() => {
         if (mounted) setLoading(false);
       });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [allowed]);
 
   const isVerified =
-    (profileData?.college_verification_status === "verified" || state.verification === "verified") &&
+    (profileData?.college_verification_status === "verified" ||
+      state.verification === "verified") &&
     !!(profileData?.college?.id || state.collegeId);
 
   const steps: FlowStep[] = [
@@ -98,16 +96,9 @@ function CompleteProfilePage() {
   ];
 
   const submit = async () => {
-    if (!isVerified) {
-      setServerError(
-        "College email verification is mandatory before completing profile. Please verify your college affiliation first.",
-      );
-      toast.error("Please verify your college affiliation first.");
-      return;
-    }
-
     const errs: Record<string, string> = {};
-    if (form.fullName.trim().length < 3) errs.fullName = "Enter your full name (at least 3 characters).";
+    if (form.fullName.trim().length < 3)
+      errs.fullName = "Enter your full name (at least 3 characters).";
     if (!form.course.trim()) errs.course = "Enter your course or branch.";
     if (!form.year) errs.year = "Select your current academic year.";
     const gradYearNum = Number(form.graduationYear);
@@ -133,16 +124,16 @@ function CompleteProfilePage() {
         .filter(Boolean);
 
       const skillIds: string[] = [];
-      for (const name of rawSkillNames) {
+      const failedSkills: string[] = [];
+      for (const name of rawSkillNames.slice(0, 30)) {
         try {
-          const skillObj = await createSkill(name);
-          if (skillObj?.id) {
-            skillIds.push(skillObj.id);
-          }
+          const skillObj = await createSkill(name.slice(0, 100));
+          if (skillObj?.id && !skillIds.includes(skillObj.id)) skillIds.push(skillObj.id);
         } catch {
-          // Continue if a skill cannot be registered
+          failedSkills.push(name);
         }
       }
+      if (failedSkills.length) toast.warning(`Couldn't add: ${failedSkills.join(", ")}`);
 
       await updateStudentProfile({
         full_name: form.fullName.trim(),
@@ -154,15 +145,10 @@ function CompleteProfilePage() {
         contact_phone: cleanPhone || undefined,
       });
 
-      toast.success("Profile saved successfully! Welcome to Kampnexa.");
+      toast.success("Profile saved. Welcome to Kampnexa!");
       navigate({ to: "/student/dashboard" });
     } catch (err) {
-      if (err instanceof ApiError) {
-        setServerError(err.message || "Failed to update profile. Please try again.");
-      } else {
-        setServerError("An unexpected error occurred while saving profile.");
-      }
-      toast.error("Failed to save profile. Check details and retry.");
+      setServerError(errorMessage(err, "Failed to update profile. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -174,7 +160,7 @@ function CompleteProfilePage() {
       subtitle="This helps buyers and employers trust your listings and applications."
       steps={steps}
     >
-      {loading ? (
+      {!allowed || loading ? (
         <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="h-7 w-7 animate-spin text-primary" />
           <p className="mt-2 text-sm">Loading your profile details...</p>
@@ -192,16 +178,12 @@ function CompleteProfilePage() {
               <div className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0 text-warning" aria-hidden />
                 <span>
-                  College email verification is mandatory before saving your profile and entering the
-                  dashboard.
+                  Your college isn't verified yet. You can save your profile now, but you need to
+                  verify before selling on the marketplace.
                 </span>
               </div>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => navigate({ to: "/verify-college" })}
-              >
-                Verify college now →
+              <Button type="button" size="sm" onClick={() => navigate({ to: "/verify-college" })}>
+                Verify college →
               </Button>
             </div>
           )}
@@ -307,15 +289,10 @@ function CompleteProfilePage() {
             </Field>
           </div>
           <p className="rounded-xl bg-secondary px-4 py-3 text-xs text-secondary-foreground">
-            Contact details are private by default. You control exactly what is shared on the Profile
-            page — nothing is public until you switch it on.
+            Contact details are private by default. You control exactly what is shared on the
+            Profile page — nothing is public until you switch it on.
           </p>
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full"
-            disabled={submitting || !isVerified}
-          >
+          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
             {submitting ? (
               <span className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" /> Saving profile...

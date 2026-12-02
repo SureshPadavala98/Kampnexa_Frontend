@@ -14,6 +14,7 @@ export interface AuthUser {
   date_of_birth?: string | null;
   profile_pic?: string | null;
   is_logged_in?: boolean;
+  company_name?: string | null;
   created_at: string;
 }
 
@@ -23,13 +24,15 @@ export interface LoginPayload {
 }
 
 export interface RegisterPayload {
-  username: string;
+  username?: string;
   name: string;
-  email?: string;
+  email: string;
   phone_number?: string;
   password: string;
   password_confirm: string;
-  role?: "STUDENT" | "EMPLOYER" | "ADMIN";
+  role?: "STUDENT" | "EMPLOYER";
+  company_name?: string;
+  company_website?: string;
 }
 
 export interface AuthResponse {

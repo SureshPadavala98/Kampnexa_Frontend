@@ -8,6 +8,7 @@ export interface College {
   college_type?: string;
   is_verified?: boolean;
   website?: string;
+  email_domains?: string[];
 }
 
 export interface Skill {
@@ -22,7 +23,7 @@ export interface StudentProfileData {
   full_name: string;
   profile_pic: string | null;
   college: College | null;
-  college_verification_status: "pending" | "verified" | "rejected";
+  college_verification_status: "pending" | "verified" | "rejected" | "unverified";
   is_college_verified: boolean;
   course: string;
   academic_year: string;

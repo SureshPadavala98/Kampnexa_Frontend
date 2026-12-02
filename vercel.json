@@ -3,7 +3,11 @@
   "rewrites": [
     {
       "source": "/api/v1/(.*)",
-      "destination": "http://34.229.56.167/api/v1/$1"
+      "destination": "https://kampnexa.duckdns.org/api/v1/$1"
+    },
+    {
+      "source": "/media/(.*)",
+      "destination": "https://kampnexa.duckdns.org/media/$1"
     }
   ]
 }

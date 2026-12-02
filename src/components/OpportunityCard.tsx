@@ -38,7 +38,7 @@ export function OpportunityCard({
   applied?: boolean;
 }) {
   const pay = compensation(opportunity);
-  const deadlineDays = daysUntil(opportunity.deadline);
+  const deadlineDays = opportunity.deadline ? daysUntil(opportunity.deadline) : null;
 
   return (
     <article className="flex flex-col rounded-2xl border border-border bg-card p-5 shadow-soft transition-shadow hover:shadow-card">
@@ -92,7 +92,9 @@ export function OpportunityCard({
         )}
       </div>
 
-      <p className="mt-3 line-clamp-2 text-xs text-muted-foreground">{opportunity.description}</p>
+      {opportunity.description ? (
+        <p className="mt-3 line-clamp-2 text-xs text-muted-foreground">{opportunity.description}</p>
+      ) : null}
 
       {opportunity.skills.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -110,7 +112,7 @@ export function OpportunityCard({
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <MapPin className="h-3.5 w-3.5" aria-hidden />
-          {opportunity.location}
+          {opportunity.location || (opportunity.workMode === "remote" ? "Remote" : "Location TBD")}
         </span>
         {pay ? (
           <span className="inline-flex items-center gap-1 font-medium text-foreground">
@@ -123,13 +125,17 @@ export function OpportunityCard({
         <span
           className={cn(
             "inline-flex items-center gap-1",
-            deadlineDays < 7 ? "font-medium text-destructive" : "text-muted-foreground",
+            deadlineDays != null && deadlineDays < 7
+              ? "font-medium text-destructive"
+              : "text-muted-foreground",
           )}
         >
           <Clock3 className="h-3.5 w-3.5" aria-hidden />
-          {deadlineDays >= 0
-            ? `Apply by ${formatDate(opportunity.deadline)}`
-            : `Closed on ${formatDate(opportunity.deadline)}`}
+          {deadlineDays == null
+            ? "Rolling applications"
+            : deadlineDays >= 0
+              ? `Apply by ${formatDate(opportunity.deadline)}`
+              : `Closed on ${formatDate(opportunity.deadline)}`}
         </span>
         <Link
           to="/student/opportunities/$opportunityId"

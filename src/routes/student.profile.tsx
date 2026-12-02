@@ -1,34 +1,20 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-  GraduationCap,
-  LogOut,
-  RotateCcw,
-  Plus,
-  X,
-  Loader2,
-  CheckCircle2,
-} from "lucide-react";
+import { GraduationCap, LogOut, Plus, X, Loader2, CheckCircle2 } from "lucide-react";
 import { PageHeader } from "@/components/PageContainer";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input, Select } from "@/components/ui/kampnexa-input";
 import { Card } from "@/components/ui/kampnexa-badge";
 import { VerificationBadge } from "@/components/StatusBadges";
-import { ConfirmDialog } from "@/components/ui/Modal";
-import { CollegeSelector } from "@/components/CollegeSelector";
+import { ChangePasswordCard } from "@/components/ChangePasswordCard";
 import { logoutUser } from "@/services/authService";
-import { clearAllDemoData } from "@/services/store";
-import {
-  getStudentProfile,
-  updateStudentProfile,
-  createSkill,
-} from "@/services/profileService";
-import type { College, Skill } from "@/types/student";
+import { getStudentProfile, updateStudentProfile, createSkill } from "@/services/profileService";
+import type { College, Skill, StudentProfileData } from "@/types/student";
 import { ACADEMIC_YEARS } from "@/types/student";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { initialsOf } from "@/utils/format";
-import { ApiError } from "@/lib/apiClient";
+import { errorMessage } from "@/lib/apiClient";
 
 export const Route = createFileRoute("/student/profile")({
   head: () => ({
@@ -57,6 +43,9 @@ function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [college, setCollege] = useState<College | null>(null);
   const [completionPercentage, setCompletionPercentage] = useState(0);
+  const [verification, setVerification] = useState<
+    StudentProfileData["college_verification_status"]
+  >(state.verification ?? "unverified");
 
   const [form, setForm] = useState({
     fullName: state.profile?.fullName || state.user?.name || "",
@@ -72,13 +61,7 @@ function ProfilePage() {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [newSkill, setNewSkill] = useState("");
   const [addingSkill, setAddingSkill] = useState(false);
-  const [resetDialogOpen, setResetDialogOpen] = useState(false);
-  const [editingCollege, setEditingCollege] = useState(false);
-  const [selCollege, setSelCollege] = useState({
-    state: "",
-    city: "",
-    collegeId: "",
-  });
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -98,23 +81,9 @@ function ProfilePage() {
         setSkills(p.skills || []);
         setCollege(p.college || null);
         setCompletionPercentage(p.profile_completion_percentage || 0);
-        if (p.college) {
-          setSelCollege({
-            state: p.college.state || "",
-            city: p.college.city || "",
-            collegeId: p.college.id || "",
-          });
-        }
+        setVerification(p.college_verification_status);
       })
-      .catch(() => {
-        // Fallback to store cache if offline
-        if (!active) return;
-        if (state.profile) {
-          setSkills(
-            state.profile.skills.map((name, i) => ({ id: `temp-${i}`, name })),
-          );
-        }
-      })
+      .catch((err) => active && setLoadError(errorMessage(err, "Couldn't load your profile.")))
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -140,8 +109,8 @@ function ProfilePage() {
       setSkills((prev) => [...prev, created]);
       setNewSkill("");
       toast.success(`Skill "${created.name}" added.`);
-    } catch {
-      toast.error("Could not register skill. Try again.");
+    } catch (err) {
+      toast.error(errorMessage(err, "Could not add skill. Try again."));
     } finally {
       setAddingSkill(false);
     }
@@ -159,16 +128,26 @@ function ProfilePage() {
     }
 
     const gradYearNum = form.graduationYear ? Number(form.graduationYear) : null;
-    if (gradYearNum && (gradYearNum < 2000 || gradYearNum > 2100)) {
+    if (
+      form.graduationYear &&
+      (!Number.isInteger(gradYearNum) || gradYearNum! < 2000 || gradYearNum! > 2100)
+    ) {
       toast.error("Graduation year must be between 2000 and 2100.");
+      return;
+    }
+    const phone = form.contactPhone.trim();
+    if (phone && !/^[6-9]\d{9}$/.test(phone)) {
+      toast.error("Enter a valid 10-digit mobile number.");
+      return;
+    }
+    if (form.showPhone && !phone) {
+      toast.error("Add a phone number before making it visible to buyers.");
       return;
     }
 
     setSaving(true);
     try {
-      const validSkillIds = skills
-        .filter((s) => !s.id.startsWith("temp-"))
-        .map((s) => s.id);
+      const validSkillIds = skills.map((s) => s.id);
 
       const updated = await updateStudentProfile({
         full_name: form.fullName.trim(),
@@ -176,8 +155,8 @@ function ProfilePage() {
         academic_year: form.year || undefined,
         graduation_year: gradYearNum,
         skill_ids: validSkillIds,
-        contact_email: form.contactEmail.trim() || undefined,
-        contact_phone: form.contactPhone.trim() || undefined,
+        contact_email: form.contactEmail.trim(),
+        contact_phone: phone,
         is_contact_email_public: form.showEmail,
         is_contact_phone_public: form.showPhone,
       });
@@ -185,13 +164,10 @@ function ProfilePage() {
       setCollege(updated.college);
       setCompletionPercentage(updated.profile_completion_percentage);
       setSkills(updated.skills || []);
-      toast.success("Profile changes saved successfully.");
+      setVerification(updated.college_verification_status);
+      toast.success("Profile saved.");
     } catch (err) {
-      if (err instanceof ApiError) {
-        toast.error(err.message || "Failed to update profile.");
-      } else {
-        toast.error("An error occurred while saving profile changes.");
-      }
+      toast.error(errorMessage(err, "Failed to update profile."));
     } finally {
       setSaving(false);
     }
@@ -200,13 +176,6 @@ function ProfilePage() {
   const handleSignOut = async () => {
     await logoutUser();
     toast.info("Signed out of session.");
-    navigate({ to: "/" });
-  };
-
-  const handleResetData = () => {
-    clearAllDemoData();
-    setResetDialogOpen(false);
-    toast.success("Local demo cache reset.");
     navigate({ to: "/" });
   };
 
@@ -219,7 +188,16 @@ function ProfilePage() {
     );
   }
 
+  if (loadError) {
+    return (
+      <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-6 text-center text-sm text-destructive">
+        {loadError}
+      </div>
+    );
+  }
+
   const currentName = form.fullName || state.user?.name || "Student";
+  const yearLabel = ACADEMIC_YEARS.find((y) => y.value === form.year)?.label;
 
   return (
     <div className="space-y-6">
@@ -280,7 +258,10 @@ function ProfilePage() {
                   value={form.graduationYear}
                   maxLength={4}
                   placeholder="2027"
-                  onChange={(e) => setForm({ ...form, graduationYear: e.target.value })}
+                  inputMode="numeric"
+                  onChange={(e) =>
+                    setForm({ ...form, graduationYear: e.target.value.replace(/\D/g, "") })
+                  }
                   disabled={saving}
                 />
               </Field>
@@ -366,8 +347,12 @@ function ProfilePage() {
                     <Input
                       id="pref-phone"
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
                       value={form.contactPhone}
-                      onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
+                      onChange={(e) =>
+                        setForm({ ...form, contactPhone: e.target.value.replace(/\D/g, "") })
+                      }
                       disabled={saving}
                     />
                   </Field>
@@ -437,13 +422,11 @@ function ProfilePage() {
             </span>
             <h3 className="mt-3 text-base font-semibold text-foreground">{currentName}</h3>
             <p className="text-xs text-muted-foreground">
-              {form.course ? form.course : "Student"}{" "}
-              {form.year ? `· ${form.year.replace("_", " ")}` : ""}
+              {form.course ? form.course : "Student"}
+              {yearLabel ? ` · ${yearLabel}` : ""}
             </p>
             <div className="mt-3 flex justify-center">
-              <VerificationBadge
-                status={college?.is_verified ? "verified" : state.verification || "pending"}
-              />
+              <VerificationBadge status={verification} />
             </div>
 
             {/* Profile Strength Progress Bar */}
@@ -480,38 +463,13 @@ function ProfilePage() {
                 </p>
               ) : null}
 
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-3 w-full"
-                onClick={() => setEditingCollege(!editingCollege)}
+              <Link
+                to="/verify-college"
+                className="mt-3 inline-flex h-8 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground hover:bg-secondary"
               >
-                <GraduationCap className="h-4 w-4" /> {editingCollege ? "Cancel" : "Change Campus"}
-              </Button>
-
-              {editingCollege ? (
-                <div className="mt-3 space-y-3 rounded-xl border border-border bg-secondary/50 p-3">
-                  <CollegeSelector
-                    state={selCollege.state}
-                    city={selCollege.city}
-                    collegeId={selCollege.collegeId}
-                    onChange={setSelCollege}
-                  />
-                  <Button
-                    size="sm"
-                    className="w-full"
-                    onClick={() => {
-                      if (selCollege.collegeId) {
-                        navigate({ to: "/verify-college" });
-                      } else {
-                        toast.error("Please select a college.");
-                      }
-                    }}
-                  >
-                    Continue to verification
-                  </Button>
-                </div>
-              ) : null}
+                <GraduationCap className="h-4 w-4" />
+                {verification === "verified" ? "Change college" : "Verify college"}
+              </Link>
             </div>
           </Card>
 
@@ -525,27 +483,12 @@ function ProfilePage() {
               >
                 <LogOut className="h-4 w-4" /> Sign out
               </Button>
-              <Button
-                variant="danger"
-                className="w-full justify-start"
-                onClick={() => setResetDialogOpen(true)}
-              >
-                <RotateCcw className="h-4 w-4" /> Clear cached demo data
-              </Button>
             </div>
           </Card>
+
+          <ChangePasswordCard />
         </div>
       </div>
-
-      <ConfirmDialog
-        open={resetDialogOpen}
-        onClose={() => setResetDialogOpen(false)}
-        title="Reset demo data"
-        message="This will clear your local cached state and redirect to the homepage."
-        confirmLabel="Reset cache"
-        danger
-        onConfirm={handleResetData}
-      />
     </div>
   );
 }

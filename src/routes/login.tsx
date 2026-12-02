@@ -1,15 +1,25 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Eye, EyeOff, Lock, User, AlertCircle, Loader2 } from "lucide-react";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input } from "@/components/ui/kampnexa-input";
-import { loginUser } from "@/services/authService";
+import { loginUser, homePathFor } from "@/services/authService";
 import { ApiError } from "@/lib/apiClient";
 
+/** Only follow same-site redirects that belong to the signed-in user's portal. */
+function safeRedirect(target: string | undefined, role: "STUDENT" | "EMPLOYER" | "ADMIN"): string {
+  const home = homePathFor(role);
+  if (!target || !target.startsWith("/") || target.startsWith("//")) return home;
+  if (role === "EMPLOYER" && !target.startsWith("/employer")) return home;
+  if (role !== "EMPLOYER" && target.startsWith("/employer")) return home;
+  if (target === "/login" || target === "/signup") return home;
+  return target;
+}
+
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
   }),
   head: () => ({
@@ -45,7 +55,7 @@ function LoginPage() {
 
     const trimmedLogin = login.trim();
     if (!trimmedLogin) {
-      setError("Please enter your username or email address.");
+      setError("Please enter your email, phone number or username.");
       return;
     }
     if (!password) {
@@ -57,7 +67,7 @@ function LoginPage() {
     try {
       const res = await loginUser({ login: trimmedLogin, password });
       toast.success(`Welcome back, ${res.user.name || res.user.username}!`);
-      navigate({ to: search.redirect || "/student/dashboard" });
+      navigate({ to: safeRedirect(search.redirect, res.user.role) });
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message || "Invalid credentials. Please verify and try again.");
@@ -93,12 +103,12 @@ function LoginPage() {
           </div>
         ) : null}
 
-        <Field label="Username or Email" htmlFor="login-identifier" required>
+        <Field label="Email, phone or username" htmlFor="login-identifier" required>
           <div className="relative">
             <Input
               id="login-identifier"
               type="text"
-              placeholder="username or you@college.ac.in"
+              placeholder="you@college.ac.in or phone"
               value={login}
               onChange={(e) => setLogin(e.target.value)}
               autoComplete="username"
@@ -141,6 +151,15 @@ function LoginPage() {
             </button>
           </div>
         </Field>
+
+        <div className="-mt-1 text-right">
+          <Link
+            to="/forgot-password"
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
 
         <Button type="submit" size="lg" className="w-full justify-center" disabled={submitting}>
           {submitting ? (

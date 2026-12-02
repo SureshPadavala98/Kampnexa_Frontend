@@ -1,23 +1,28 @@
-import type { ApplicationStatus, Conversation, Listing, NotificationItem } from "@/data/types";
+import type { NotificationItem } from "@/data/types";
 import type { College } from "@/types/student";
 
 /**
- * Local demo store for Kampnexa. This is a frontend prototype: state lives in
- * memory and mirrors to localStorage so a refresh keeps your demo data. No
- * passwords, tokens or file contents are ever stored here.
+ * Small client-side cache of session state shared across pages (who is signed in,
+ * their college, unread counts). The backend is the source of truth; this store
+ * only mirrors what the API returned so the layout can render instantly. It is
+ * persisted to localStorage so a refresh does not flash an empty sidebar.
  */
 
 export type VerificationStatus = "pending" | "verified" | "rejected" | "unverified";
+export type UserRole = "STUDENT" | "EMPLOYER" | "ADMIN";
 
-export interface DemoUser {
+export interface SessionUser {
   id?: string;
   username?: string;
   name: string;
   email: string;
   phone?: string;
-  role?: "STUDENT" | "EMPLOYER" | "ADMIN";
-  method?: "google" | "email" | "phone";
+  role?: UserRole;
+  companyName?: string | null;
 }
+
+/** @deprecated kept for older imports; use SessionUser. */
+export type DemoUser = SessionUser;
 
 export interface StudentProfile {
   fullName: string;
@@ -34,34 +39,25 @@ export interface StudentProfile {
 export interface ResumeRecord {
   fileName: string;
   sizeKb: number;
-  uploadedAt: string;
-}
-
-export interface ApplicationRecord {
-  id: string;
-  opportunityId: string;
-  resumeName: string;
-  appliedAt: string;
-  status: ApplicationStatus;
+  url?: string;
 }
 
 export interface KampnexaState {
-  user: DemoUser | null;
+  user: SessionUser | null;
   collegeId: string | null;
   college: College | null;
   verification: VerificationStatus | null;
   profile: StudentProfile | null;
+  /** Ids of listings/opportunities the student saved (kept in sync with API responses). */
   savedListings: string[];
   savedOpportunities: string[];
-  applications: ApplicationRecord[];
-  myListings: Listing[];
   resume: ResumeRecord | null;
   notifications: NotificationItem[];
-  messages: Conversation[];
-  reportedListings: string[];
+  unreadMessages: number;
 }
 
-export const STORAGE_KEY = "kampnexa:demo-state";
+export const STORAGE_KEY = "kampnexa:state:v2";
+const LEGACY_STORAGE_KEY = "kampnexa:demo-state";
 
 const emptyState: KampnexaState = {
   user: null,
@@ -71,12 +67,9 @@ const emptyState: KampnexaState = {
   profile: null,
   savedListings: [],
   savedOpportunities: [],
-  applications: [],
-  myListings: [],
   resume: null,
   notifications: [],
-  messages: [],
-  reportedListings: [],
+  unreadMessages: 0,
 };
 
 export const initialState: KampnexaState = emptyState;
@@ -87,9 +80,15 @@ const listeners = new Set<() => void>();
 function loadFromStorage(): KampnexaState {
   if (typeof window === "undefined") return emptyState;
   try {
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return emptyState;
-    return { ...emptyState, ...(JSON.parse(raw) as KampnexaState) };
+    const parsed = JSON.parse(raw) as Partial<KampnexaState>;
+    const merged = { ...emptyState };
+    for (const key of Object.keys(emptyState) as (keyof KampnexaState)[]) {
+      if (key in parsed) (merged as Record<string, unknown>)[key] = parsed[key];
+    }
+    return merged;
   } catch {
     return emptyState;
   }
@@ -99,7 +98,7 @@ function loadFromStorage(): KampnexaState {
 let hydrated = false;
 
 function ensureHydrated() {
-  if (hydrated) return;
+  if (hydrated || typeof window === "undefined") return;
   hydrated = true;
   state = loadFromStorage();
 }
@@ -123,7 +122,7 @@ function persist() {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // storage full or blocked — demo keeps working in memory
+    // storage full or blocked; the in-memory state keeps working
   }
 }
 
@@ -137,11 +136,13 @@ export function setState(
   listeners.forEach((l) => l());
 }
 
-export function resetDemoState() {
+/** Wipe all cached session data (on logout). */
+export function resetState() {
   state = emptyState;
   if (typeof window !== "undefined") {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // ignore
     }
@@ -149,65 +150,22 @@ export function resetDemoState() {
   listeners.forEach((l) => l());
 }
 
-export const clearAllDemoData = resetDemoState;
-
-export function sendMessage(conversationId: string, text: string) {
-  if (!text.trim()) return;
-  const now = new Date();
-  const timeStr = `${now.toISOString().slice(0, 10)} ${now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+export function setSavedListing(id: string, saved: boolean) {
   setState((prev) => ({
-    messages: prev.messages.map((c) =>
-      c.id === conversationId
-        ? {
-            ...c,
-            messages: [...c.messages, { from: "me", text: text.trim(), at: timeStr }],
-          }
-        : c,
-    ),
+    savedListings: saved
+      ? prev.savedListings.includes(id)
+        ? prev.savedListings
+        : [...prev.savedListings, id]
+      : prev.savedListings.filter((x) => x !== id),
   }));
 }
 
-export function getOrCreateConversation(withName: string, aboutListingId?: string): string {
-  const current = getState().messages;
-  const existing = current.find(
-    (c) =>
-      c.withName.toLowerCase() === withName.toLowerCase() ||
-      (aboutListingId && c.aboutListingId === aboutListingId),
-  );
-  if (existing) return existing.id;
-  const newId = `c-${Date.now()}`;
-  const now = new Date();
-  const timeStr = `${now.toISOString().slice(0, 10)} ${now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
-  const newConv: Conversation = {
-    id: newId,
-    withName,
-    aboutListingId,
-    messages: [
-      {
-        from: "them",
-        text: `Hi! Thanks for checking out my listing. Let me know if you want to meet on campus!`,
-        at: timeStr,
-      },
-    ],
-  };
-  setState((prev) => ({ messages: [newConv, ...prev.messages] }));
-  return newId;
-}
-
-export function markNotificationAsRead(id: string) {
+export function setSavedOpportunity(id: string, saved: boolean) {
   setState((prev) => ({
-    notifications: prev.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
-  }));
-}
-
-export function markAllNotificationsAsRead() {
-  setState((prev) => ({
-    notifications: prev.notifications.map((n) => ({ ...n, read: true })),
-  }));
-}
-
-export function deleteNotification(id: string) {
-  setState((prev) => ({
-    notifications: prev.notifications.filter((n) => n.id !== id),
+    savedOpportunities: saved
+      ? prev.savedOpportunities.includes(id)
+        ? prev.savedOpportunities
+        : [...prev.savedOpportunities, id]
+      : prev.savedOpportunities.filter((x) => x !== id),
   }));
 }
