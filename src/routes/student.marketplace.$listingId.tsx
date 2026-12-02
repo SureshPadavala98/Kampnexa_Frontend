@@ -16,6 +16,7 @@ import {
   Loader2,
   Phone,
   Mail,
+  Pencil,
 } from "lucide-react";
 import { PageContainer } from "@/components/PageContainer";
 import { ListingImageTile } from "@/components/ListingImageTile";
@@ -24,6 +25,7 @@ import { Badge, Card } from "@/components/ui/kampnexa-badge";
 import { Select } from "@/components/ui/kampnexa-input";
 import { Skeleton } from "@/components/ui/kampnexa-skeleton";
 import { Modal, ConfirmDialog } from "@/components/ui/Modal";
+import { EditListingModal } from "@/components/EditListingModal";
 import { SafetyNotice } from "@/components/StatusBadges";
 import { conditionLabel, type Listing, type ListingStatus } from "@/data/types";
 import { formatINR, formatDate, initialsOf, timeAgo } from "@/utils/format";
@@ -78,6 +80,7 @@ function ListingDetailPage() {
   const [contacting, setContacting] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reporting, setReporting] = useState(false);
@@ -349,6 +352,9 @@ function ListingDetailPage() {
                 {statusSaving ? (
                   <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                 ) : null}
+                <Button variant="outline" onClick={() => setEditOpen(true)}>
+                  <Pencil className="h-4 w-4" aria-hidden /> Edit
+                </Button>
                 <Button variant="outline" onClick={share}>
                   <Share2 className="h-4 w-4" aria-hidden /> Share
                 </Button>
@@ -486,6 +492,15 @@ function ListingDetailPage() {
         danger
         onConfirm={handleDeleteListing}
       />
+
+      {listing.isOwner ? (
+        <EditListingModal
+          open={editOpen}
+          listing={listing}
+          onClose={() => setEditOpen(false)}
+          onSaved={setListing}
+        />
+      ) : null}
 
       <p className="flex items-center justify-center gap-2 pt-6 text-xs text-muted-foreground">
         <ShieldCheck className="h-4 w-4 text-success" aria-hidden />

@@ -115,6 +115,30 @@ export async function updateProductStatus(
   return backendProductToListing(res.product);
 }
 
+/** Edit a listing (owner only). Only the fields given are changed; a new image replaces the old one. */
+export async function updateProduct(
+  id: string,
+  payload: Partial<ProductCreatePayload>,
+): Promise<Listing> {
+  const formData = new FormData();
+  if (payload.title !== undefined) formData.append("title", payload.title);
+  if (payload.category_id !== undefined) formData.append("category_id", payload.category_id);
+  if (payload.price !== undefined) formData.append("price", String(payload.price));
+  if (payload.condition !== undefined) formData.append("condition", payload.condition);
+  if (payload.description !== undefined) formData.append("description", payload.description);
+  if (payload.is_negotiable !== undefined)
+    formData.append("is_negotiable", String(payload.is_negotiable));
+  if (payload.contact_preference !== undefined)
+    formData.append("contact_preference", payload.contact_preference);
+  if (payload.image) formData.append("image", payload.image);
+
+  const res = await api.patch<{ success: boolean; message: string; product: BackendProductDetail }>(
+    `/marketplace/products/${id}/`,
+    formData,
+  );
+  return backendProductToListing(res.product);
+}
+
 /** Toggle save/bookmark on a listing. Returns the new saved state. */
 export async function toggleSaveProduct(productId: string): Promise<boolean> {
   const res = await api.post<{ success: boolean; is_saved: boolean }>(

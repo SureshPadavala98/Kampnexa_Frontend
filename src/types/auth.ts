@@ -30,9 +30,26 @@ export interface RegisterPayload {
   phone_number?: string;
   password: string;
   password_confirm: string;
+  /** Code from /auth/signup/send-otp/. */
+  otp_code: string;
   role?: "STUDENT" | "EMPLOYER";
   company_name?: string;
   company_website?: string;
+}
+
+export interface SendOtpPayload {
+  email: string;
+}
+
+export interface SendOtpResponse {
+  success: boolean;
+  message: string;
+  dev_otp?: string;
+}
+
+export interface VerifyOtpPayload {
+  email: string;
+  otp_code: string;
 }
 
 export interface AuthResponse {

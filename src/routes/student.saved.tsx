@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/PageContainer";
 import { Tabs } from "@/components/ui/kampnexa-tabs";
 import { ListingCard } from "@/components/ListingCard";
 import { OpportunityCard } from "@/components/OpportunityCard";
+import { MyListingsGrid } from "@/components/MyListingsGrid";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/ui/kampnexa-badge";
 import { getSavedProducts, getMyProducts, toggleSaveProduct } from "@/services/marketplaceService";
@@ -167,11 +168,12 @@ function SavedPage() {
           actionTo="/student/sell"
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {myListings.map((l) => (
-            <ListingCard key={l.id} listing={l} saved={false} />
-          ))}
-        </div>
+        <MyListingsGrid
+          listings={myListings}
+          onUpdated={(updated) =>
+            setMyListings((prev) => prev?.map((x) => (x.id === updated.id ? updated : x)) ?? prev)
+          }
+        />
       )}
 
       <Card className="flex items-start gap-3 p-4 text-xs text-muted-foreground">

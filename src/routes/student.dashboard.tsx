@@ -252,8 +252,8 @@ function DashboardPage() {
           }
         />
         <MetricLink
-          to="/student/saved"
-          search={{ tab: "mine" }}
+          to="/student/marketplace"
+          search={{ view: "my" }}
           label="My listings"
           icon={Store}
           value={data?.myListingCount}

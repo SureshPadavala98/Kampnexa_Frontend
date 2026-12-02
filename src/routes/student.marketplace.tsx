@@ -1,6 +1,12 @@
-import { createFileRoute, Link, useChildMatches, Outlet } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  useChildMatches,
+  Outlet,
+  useNavigate,
+} from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { SlidersHorizontal, X, Store, Loader2 } from "lucide-react";
+import { SlidersHorizontal, X, Store, Loader2, PackageOpen } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageContainer";
 import { SearchBar } from "@/components/SearchBar";
@@ -10,8 +16,15 @@ import { CardSkeletonGrid } from "@/components/ui/kampnexa-skeleton";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input, Select } from "@/components/ui/kampnexa-input";
 import { SafetyNotice } from "@/components/StatusBadges";
+import { Tabs } from "@/components/ui/kampnexa-tabs";
+import { MyListingsGrid } from "@/components/MyListingsGrid";
 import { CONDITIONS, type Listing, type ProductCondition } from "@/data/types";
-import { getCategories, getProducts, toggleSaveProduct } from "@/services/marketplaceService";
+import {
+  getCategories,
+  getMyProducts,
+  getProducts,
+  toggleSaveProduct,
+} from "@/services/marketplaceService";
 import { getColleges } from "@/services/collegeService";
 import type { BackendCategory } from "@/types/marketplace";
 import type { College } from "@/types/student";
@@ -20,7 +33,12 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { errorMessage } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
 
+type View = "all" | "my";
+
 export const Route = createFileRoute("/student/marketplace")({
+  validateSearch: (search: Record<string, unknown>): { view?: "my" } => ({
+    view: search.view === "my" ? "my" : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Campus Marketplace — Kampnexa" },
@@ -73,6 +91,12 @@ function MarketplaceRouteComponent() {
 }
 
 function MarketplacePage() {
+  const { view: viewParam } = Route.useSearch();
+  const view: View = viewParam === "my" ? "my" : "all";
+  const navigate = useNavigate({ from: "/student/marketplace" });
+  const setView = (next: View) =>
+    navigate({ search: next === "my" ? { view: "my" } : {}, replace: true });
+
   const state = useKampnexa();
   const [filters, setFilters] = useState<Filters>(() => ({
     ...INITIAL,
@@ -93,6 +117,33 @@ function MarketplacePage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+
+  const [myItems, setMyItems] = useState<Listing[] | null>(null);
+  const [myTotal, setMyTotal] = useState<number | undefined>(undefined);
+  const [myError, setMyError] = useState<string | null>(null);
+  const [myReloadKey, setMyReloadKey] = useState(0);
+
+  // Own listings: loaded up front for the tab count, refreshed when the tab is opened.
+  useEffect(() => {
+    let active = true;
+    setMyError(null);
+    getMyProducts()
+      .then((res) => {
+        if (!active) return;
+        setMyItems(res.items);
+        setMyTotal(res.total);
+      })
+      .catch((err) => active && setMyError(errorMessage(err, "Couldn't load your listings.")));
+    return () => {
+      active = false;
+    };
+  }, [view, myReloadKey]);
+
+  const onListingUpdated = (updated: Listing) => {
+    const swap = (list: Listing[]) => list.map((x) => (x.id === updated.id ? updated : x));
+    setMyItems((prev) => (prev ? swap(prev) : prev));
+    setItems(swap);
+  };
 
   // 1. Initial metadata loading (categories and colleges)
   useEffect(() => {
@@ -152,7 +203,6 @@ function MarketplacePage() {
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     debouncedSearch,
     debouncedMin,
@@ -307,129 +357,176 @@ function MarketplacePage() {
         }
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <SearchBar
-          className="flex-1"
-          placeholder="Search by title, keyword or item…"
-          ariaLabel="Search marketplace"
-          value={filters.search}
-          onChange={(v) => setFilter("search", v)}
-        />
-        <div className="flex items-center gap-2">
-          <Select
-            aria-label="Sort listings"
-            value={filters.sort}
-            onChange={(e) => setFilter("sort", e.target.value as Sort)}
-            className="w-44"
-          >
-            <option value="newest">Newest first</option>
-            <option value="price-asc">Price: low to high</option>
-            <option value="price-desc">Price: high to low</option>
-          </Select>
-          <Button
-            variant="outline"
-            className="lg:hidden"
-            onClick={() => setMobileFiltersOpen((o) => !o)}
-          >
-            <SlidersHorizontal className="h-4 w-4" aria-hidden />
-            Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
-          </Button>
-        </div>
-      </div>
+      <Tabs
+        items={[
+          { value: "all", label: "All campus listings" },
+          { value: "my", label: "My listings", count: myTotal },
+        ]}
+        value={view}
+        onChange={setView}
+      />
 
-      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-        <aside
-          className={cn("lg:block", mobileFiltersOpen ? "block" : "hidden")}
-          aria-label="Filters"
-        >
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-soft lg:sticky lg:top-6">
-            {filterPanel}
+      {view === "my" ? (
+        myError ? (
+          <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-6 text-center text-sm text-destructive">
+            {myError}{" "}
+            <button
+              className="font-semibold underline"
+              onClick={() => setMyReloadKey((k) => k + 1)}
+            >
+              Try again
+            </button>
           </div>
-        </aside>
-
-        <div className="space-y-5">
-          <p className="text-sm text-muted-foreground">
-            {loading
-              ? "Searching campus listings..."
-              : `${total} listing${total === 1 ? "" : "s"} found`}
-          </p>
-
-          {loading ? (
-            <CardSkeletonGrid count={6} />
-          ) : loadError ? (
-            <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-6 text-center text-sm text-destructive">
-              {loadError}{" "}
-              <button
-                className="font-semibold underline"
-                onClick={() => setReloadKey((k) => k + 1)}
-              >
-                Try again
-              </button>
-            </div>
-          ) : items.length === 0 ? (
-            <EmptyState
-              icon={activeFilterCount || filters.search ? SlidersHorizontal : Store}
-              title="No listings match"
-              description={
-                activeFilterCount || filters.search
-                  ? "Try removing a filter or searching with different keywords."
-                  : "Nothing has been listed with these filters yet — check back soon."
-              }
-              actionLabel={activeFilterCount || filters.search ? "Clear filters" : undefined}
-              onAction={
-                activeFilterCount || filters.search
-                  ? () => {
-                      setFilters(INITIAL);
-                      setPage(1);
-                    }
-                  : undefined
-              }
+        ) : myItems === null ? (
+          <CardSkeletonGrid count={3} />
+        ) : myItems.length === 0 ? (
+          <EmptyState
+            icon={PackageOpen}
+            title="You haven't listed anything yet"
+            description="Sell books, gadgets and hostel essentials to students on your campus."
+            actionLabel="Sell an item"
+            actionTo="/student/sell"
+          />
+        ) : (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              {myItems.length} listing{myItems.length === 1 ? "" : "s"} posted by you. Open one to
+              mark it reserved or sold.
+            </p>
+            <MyListingsGrid
+              listings={myItems}
+              onUpdated={onListingUpdated}
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
             />
-          ) : (
-            <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {items.map((l) => (
-                  <ListingCard
-                    key={l.id}
-                    listing={l}
-                    saved={l.isSaved}
-                    onToggleSave={async () => {
-                      try {
-                        const isSaved = await toggleSaveProduct(l.id);
-                        setItems((prev) =>
-                          prev.map((x) => (x.id === l.id ? { ...x, isSaved } : x)),
-                        );
-                        toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
-                      } catch (err) {
-                        toast.error(errorMessage(err));
-                      }
-                    }}
-                  />
-                ))}
-              </div>
-              {items.length < total ? (
-                <div className="text-center pt-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setPage((p) => p + 1)}
-                    disabled={loadingMore}
-                  >
-                    {loadingMore ? (
-                      <span className="flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" /> Loading more...
-                      </span>
-                    ) : (
-                      `Load more listings (${total - items.length} remaining)`
-                    )}
-                  </Button>
-                </div>
-              ) : null}
-            </>
-          )}
+          </div>
+        )
+      ) : (
+        <>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <SearchBar
+              className="flex-1"
+              placeholder="Search by title, keyword or item…"
+              ariaLabel="Search marketplace"
+              value={filters.search}
+              onChange={(v) => setFilter("search", v)}
+            />
+            <div className="flex items-center gap-2">
+              <Select
+                aria-label="Sort listings"
+                value={filters.sort}
+                onChange={(e) => setFilter("sort", e.target.value as Sort)}
+                className="w-44"
+              >
+                <option value="newest">Newest first</option>
+                <option value="price-asc">Price: low to high</option>
+                <option value="price-desc">Price: high to low</option>
+              </Select>
+              <Button
+                variant="outline"
+                className="lg:hidden"
+                onClick={() => setMobileFiltersOpen((o) => !o)}
+              >
+                <SlidersHorizontal className="h-4 w-4" aria-hidden />
+                Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
+              </Button>
+            </div>
+          </div>
 
-          <SafetyNotice />
-        </div>
-      </div>
+          <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+            <aside
+              className={cn("lg:block", mobileFiltersOpen ? "block" : "hidden")}
+              aria-label="Filters"
+            >
+              <div className="rounded-2xl border border-border bg-card p-5 shadow-soft lg:sticky lg:top-6">
+                {filterPanel}
+              </div>
+            </aside>
+
+            <div className="space-y-5">
+              <p className="text-sm text-muted-foreground">
+                {loading
+                  ? "Searching campus listings..."
+                  : `${total} listing${total === 1 ? "" : "s"} found`}
+              </p>
+
+              {loading ? (
+                <CardSkeletonGrid count={6} />
+              ) : loadError ? (
+                <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-6 text-center text-sm text-destructive">
+                  {loadError}{" "}
+                  <button
+                    className="font-semibold underline"
+                    onClick={() => setReloadKey((k) => k + 1)}
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : items.length === 0 ? (
+                <EmptyState
+                  icon={activeFilterCount || filters.search ? SlidersHorizontal : Store}
+                  title="No listings match"
+                  description={
+                    activeFilterCount || filters.search
+                      ? "Try removing a filter or searching with different keywords."
+                      : "Nothing has been listed with these filters yet — check back soon."
+                  }
+                  actionLabel={activeFilterCount || filters.search ? "Clear filters" : undefined}
+                  onAction={
+                    activeFilterCount || filters.search
+                      ? () => {
+                          setFilters(INITIAL);
+                          setPage(1);
+                        }
+                      : undefined
+                  }
+                />
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {items.map((l) => (
+                      <ListingCard
+                        key={l.id}
+                        listing={l}
+                        saved={l.isSaved}
+                        onToggleSave={async () => {
+                          try {
+                            const isSaved = await toggleSaveProduct(l.id);
+                            setItems((prev) =>
+                              prev.map((x) => (x.id === l.id ? { ...x, isSaved } : x)),
+                            );
+                            toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
+                          } catch (err) {
+                            toast.error(errorMessage(err));
+                          }
+                        }}
+                      />
+                    ))}
+                  </div>
+                  {items.length < total ? (
+                    <div className="text-center pt-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => setPage((p) => p + 1)}
+                        disabled={loadingMore}
+                      >
+                        {loadingMore ? (
+                          <span className="flex items-center gap-2">
+                            <Loader2 className="h-4 w-4 animate-spin" /> Loading more...
+                          </span>
+                        ) : (
+                          `Load more listings (${total - items.length} remaining)`
+                        )}
+                      </Button>
+                    </div>
+                  ) : null}
+                </>
+              )}
+
+              <SafetyNotice />
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

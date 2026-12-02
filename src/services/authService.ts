@@ -1,5 +1,11 @@
 import { api, setTokens, clearTokens, getRefreshToken, getAccessToken } from "@/lib/apiClient";
-import type { AuthResponse, AuthUser, LoginPayload, RegisterPayload } from "@/types/auth";
+import type {
+  AuthResponse,
+  AuthUser,
+  LoginPayload,
+  RegisterPayload,
+  SendOtpResponse,
+} from "@/types/auth";
 import { getState, resetState, setState, type SessionUser, type UserRole } from "./store";
 
 function toSessionUser(user: AuthUser): SessionUser {
@@ -17,6 +23,26 @@ function toSessionUser(user: AuthUser): SessionUser {
 /** Where a user should land after signing in. */
 export function homePathFor(role?: UserRole | null): "/employer/dashboard" | "/student/dashboard" {
   return role === "EMPLOYER" ? "/employer/dashboard" : "/student/dashboard";
+}
+
+/** Email a 6-digit signup code. Students need a college email; employers a company email. */
+export async function sendSignupOtp(
+  email: string,
+  role: "STUDENT" | "EMPLOYER" = "STUDENT",
+): Promise<SendOtpResponse> {
+  return api.post<SendOtpResponse>("/auth/signup/send-otp/", { email, role }, { skipAuth: true });
+}
+
+/** Check a signup code before the rest of the form is submitted. */
+export async function verifySignupOtp(
+  email: string,
+  otp_code: string,
+): Promise<{ success: boolean; message: string }> {
+  return api.post<{ success: boolean; message: string }>(
+    "/auth/signup/verify-otp/",
+    { email, otp_code },
+    { skipAuth: true },
+  );
 }
 
 /** Authenticate with username, email or phone and password. */
