@@ -9,14 +9,10 @@ import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Select } from "@/components/ui/kampnexa-input";
 import { CardSkeletonGrid } from "@/components/ui/kampnexa-skeleton";
-import { OPPORTUNITY_TYPES, type Opportunity, type OpportunityType, type WorkMode } from "@/data/types";
-import {
-  getOpportunities,
-  toggleSaveOpportunity,
-  queryOpportunities,
-} from "@/services/opportunityService";
-import { backendOpportunityToFrontend } from "@/types/opportunity";
-import { useKampnexa } from "@/hooks/useKampnexa";
+import { OPPORTUNITY_TYPES, type Opportunity, type WorkMode } from "@/data/types";
+import { getOpportunities, toggleSaveOpportunity } from "@/services/opportunityService";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { errorMessage } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/student/opportunities")({
@@ -74,8 +70,10 @@ const INITIAL: Filters = {
 const PAGE_SIZE = 10;
 
 function OpportunitiesPage() {
-  const state = useKampnexa();
   const [filters, setFilters] = useState<Filters>(INITIAL);
+  const debouncedSearch = useDebouncedValue(filters.search.trim(), 350);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -94,8 +92,9 @@ function OpportunitiesPage() {
       setLoadingMore(true);
     }
 
+    setLoadError(null);
     getOpportunities({
-      search: filters.search.trim() || undefined,
+      search: debouncedSearch || undefined,
       type: filters.type !== "all" ? filters.type : undefined,
       work_mode: filters.workModes.length ? filters.workModes.join(",") : undefined,
       location: filters.location || undefined,
@@ -106,23 +105,13 @@ function OpportunitiesPage() {
     })
       .then((res) => {
         if (!active) return;
-        const mapped = res.results.map(backendOpportunityToFrontend);
-        setItems((prev) => (isFirstPage ? mapped : [...prev, ...mapped]));
-        setTotal(res.count);
+        setItems((prev) => (isFirstPage ? res.items : [...prev, ...res.items]));
+        setTotal(res.total);
       })
-      .catch(() => {
-        // Fallback to local data
+      .catch((err) => {
         if (!active) return;
-        const fallback = queryOpportunities({
-          search: filters.search || undefined,
-          types: filters.type !== "all" ? [filters.type as OpportunityType] : undefined,
-          workModes: filters.workModes.length ? filters.workModes : undefined,
-          location: filters.location || undefined,
-          verifiedOnly: filters.verifiedOnly || undefined,
-          sort: filters.sort,
-        });
-        setItems(fallback);
-        setTotal(fallback.length);
+        if (isFirstPage) setItems([]);
+        setLoadError(errorMessage(err, "Couldn't load opportunities."));
       })
       .finally(() => {
         if (active) {
@@ -134,7 +123,17 @@ function OpportunitiesPage() {
     return () => {
       active = false;
     };
-  }, [filters, page]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    debouncedSearch,
+    filters.type,
+    filters.workModes,
+    filters.location,
+    filters.verifiedOnly,
+    filters.sort,
+    page,
+    reloadKey,
+  ]);
 
   const activeFilterCount =
     (filters.type !== "all" ? 1 : 0) +
@@ -231,7 +230,7 @@ function OpportunitiesPage() {
             setPage(1);
           }}
         >
-          <X className="h-4 w-4 aria-hidden" /> Clear all filters ({activeFilterCount})
+          <X className="h-4 w-4" aria-hidden /> Clear all filters ({activeFilterCount})
         </Button>
       ) : null}
     </div>
@@ -285,11 +284,23 @@ function OpportunitiesPage() {
 
         <div className="space-y-5">
           <p className="text-sm text-muted-foreground">
-            {loading ? "Searching active opportunities..." : `${total} opportunit${total === 1 ? "y" : "ies"} found`}
+            {loading
+              ? "Searching active opportunities..."
+              : `${total} opportunit${total === 1 ? "y" : "ies"} found`}
           </p>
 
           {loading ? (
             <CardSkeletonGrid count={4} />
+          ) : loadError ? (
+            <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-6 text-center text-sm text-destructive">
+              {loadError}{" "}
+              <button
+                className="font-semibold underline"
+                onClick={() => setReloadKey((k) => k + 1)}
+              >
+                Try again
+              </button>
+            </div>
           ) : items.length === 0 ? (
             <EmptyState
               icon={BriefcaseBusiness}
@@ -308,23 +319,25 @@ function OpportunitiesPage() {
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
-                {items.map((o) => {
-                  const hasApplied =
-                    o.hasApplied || state.applications.some((a) => a.opportunityId === o.id);
-
-                  return (
-                    <OpportunityCard
-                      key={o.id}
-                      opportunity={o}
-                      saved={state.savedOpportunities.includes(o.id)}
-                      applied={hasApplied}
-                      onToggleSave={async () => {
+                {items.map((o) => (
+                  <OpportunityCard
+                    key={o.id}
+                    opportunity={o}
+                    saved={o.isSaved}
+                    applied={o.hasApplied}
+                    onToggleSave={async () => {
+                      try {
                         const isSaved = await toggleSaveOpportunity(o.id);
+                        setItems((prev) =>
+                          prev.map((x) => (x.id === o.id ? { ...x, isSaved } : x)),
+                        );
                         toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
-                      }}
-                    />
-                  );
-                })}
+                      } catch (err) {
+                        toast.error(errorMessage(err));
+                      }
+                    }}
+                  />
+                ))}
               </div>
 
               {items.length < total ? (

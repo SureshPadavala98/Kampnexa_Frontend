@@ -4,86 +4,90 @@ import { Loader2, ImagePlus, Trash2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input, Select, Textarea } from "@/components/ui/kampnexa-input";
-import { CONDITIONS, type ContactPreference, type ProductCondition } from "@/data/types";
+import {
+  CONDITIONS,
+  type ContactPreference,
+  type Listing,
+  type ProductCondition,
+} from "@/data/types";
 import { getCategories, updateProduct } from "@/services/marketplaceService";
-import type { BackendCategory, BackendProductDetail } from "@/types/marketplace";
+import type { BackendCategory } from "@/types/marketplace";
 import { toBackendCondition, toBackendContactPref } from "@/types/marketplace";
-import { ApiError } from "@/lib/apiClient";
+import { errorMessage, fieldErrors } from "@/lib/apiClient";
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 export interface EditListingModalProps {
   open: boolean;
   onClose: () => void;
-  listingId: string;
-  initialData: {
-    title: string;
-    price: number;
-    condition: ProductCondition | string;
-    description: string;
-    negotiable: boolean;
-    contactPreference?: ContactPreference | string;
-    categorySlug?: string;
-    imageUrl?: string | null;
-  };
-  onSuccess: (updatedProduct: BackendProductDetail) => void;
+  listing: Listing;
+  onSaved: (updated: Listing) => void;
 }
 
-export function EditListingModal({
-  open,
-  onClose,
-  listingId,
-  initialData,
-  onSuccess,
-}: EditListingModalProps) {
+interface FormState {
+  title: string;
+  categoryId: string;
+  price: string;
+  condition: ProductCondition;
+  description: string;
+  contactPreference: ContactPreference;
+  negotiable: boolean;
+}
+
+function formFromListing(listing: Listing): FormState {
+  return {
+    title: listing.title,
+    categoryId: "",
+    price: String(listing.price || ""),
+    condition: listing.condition,
+    description: listing.description,
+    contactPreference: listing.contactPreference,
+    negotiable: listing.negotiable,
+  };
+}
+
+function matchCategory(cats: BackendCategory[], listing: Listing): string {
+  const byName = cats.find(
+    (c) =>
+      c.slug === listing.category || c.name.toLowerCase() === listing.categoryName.toLowerCase(),
+  );
+  return byName?.id ?? cats[0]?.id ?? "";
+}
+
+/** Owner-only modal to edit a marketplace listing's details and photo. */
+export function EditListingModal({ open, onClose, listing, onSaved }: EditListingModalProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [categories, setCategories] = useState<BackendCategory[]>([]);
   const [saving, setSaving] = useState(false);
-
-  const [form, setForm] = useState({
-    title: initialData.title || "",
-    categoryId: "",
-    price: String(initialData.price || ""),
-    condition: (initialData.condition || "good") as ProductCondition,
-    description: initialData.description || "",
-    contactPreference: (initialData.contactPreference || "in-app") as ContactPreference,
-    negotiable: initialData.negotiable ?? true,
-  });
-
+  const [form, setForm] = useState<FormState>(() => formFromListing(listing));
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(initialData.imageUrl || null);
+  const [imagePreview, setImagePreview] = useState<string | null>(listing.images?.[0] ?? null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Reset the form each time the modal opens (or a different listing is edited).
   useEffect(() => {
     if (!open) return;
+    let active = true;
+    setForm(formFromListing(listing));
+    setImageFile(null);
+    setImagePreview(listing.images?.[0] ?? null);
+    setErrors({});
     getCategories()
       .then((cats) => {
+        if (!active) return;
         setCategories(cats);
-        // Match category
-        if (initialData.categorySlug) {
-          const match = cats.find((c) => c.slug === initialData.categorySlug || c.id === initialData.categorySlug);
-          if (match) {
-            setForm((f) => ({ ...f, categoryId: match.id }));
-          } else if (cats.length > 0) {
-            setForm((f) => ({ ...f, categoryId: cats[0].id }));
-          }
-        } else if (cats.length > 0 && !form.categoryId) {
-          setForm((f) => ({ ...f, categoryId: cats[0].id }));
-        }
+        setForm((f) => ({ ...f, categoryId: matchCategory(cats, listing) }));
       })
-      .catch(() => {});
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [open, listing]);
 
-    setForm({
-      title: initialData.title || "",
-      categoryId: form.categoryId || "",
-      price: String(initialData.price || ""),
-      condition: (initialData.condition || "good") as ProductCondition,
-      description: initialData.description || "",
-      contactPreference: (initialData.contactPreference || "in-app") as ContactPreference,
-      negotiable: initialData.negotiable ?? true,
-    });
-    setImagePreview(initialData.imageUrl || null);
-    setImageFile(null);
-    setErrors({});
-  }, [open, listingId, initialData]);
+  const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    if (errors[key]) setErrors((prev) => ({ ...prev, [key]: "" }));
+  };
 
   const onPickImage = (file: File | undefined) => {
     if (!file) return;
@@ -91,84 +95,75 @@ export function EditListingModal({
       toast.error("Please choose an image file (JPG, PNG or WebP).");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > MAX_IMAGE_BYTES) {
       toast.error("Image is larger than 5 MB. Please choose a smaller one.");
       return;
     }
-
     setImageFile(file);
     const reader = new FileReader();
-    reader.onload = () => {
-      setImagePreview(reader.result as string);
-    };
+    reader.onload = () => setImagePreview(reader.result as string);
     reader.readAsDataURL(file);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-
     const errs: Record<string, string> = {};
-    if (form.title.trim().length < 5) {
+    const price = Number(form.price);
+    if (form.title.trim().length < 5)
       errs.title = "Give the listing a clear title (at least 5 characters).";
-    }
-    const numPrice = Number(form.price);
-    if (!form.price || Number.isNaN(numPrice) || numPrice <= 0) {
+    if (!form.price || Number.isNaN(price) || price <= 0)
       errs.price = "Enter a price greater than ₹0.";
-    }
-    if (form.description.trim().length < 15) {
+    if (price > 10_000_000) errs.price = "That price looks too high — please double-check.";
+    if (form.description.trim().length < 15)
       errs.description = "Describe the item in at least 15 characters.";
-    }
-
     setErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    if (Object.keys(errs).length) return;
 
     setSaving(true);
     try {
-      const updated = await updateProduct(listingId, {
+      const updated = await updateProduct(listing.id, {
         title: form.title.trim(),
         category_id: form.categoryId || undefined,
-        price: numPrice,
+        price,
         condition: toBackendCondition(form.condition),
         description: form.description.trim(),
         is_negotiable: form.negotiable,
         contact_preference: toBackendContactPref(form.contactPreference),
-        image: imageFile || undefined,
+        image: imageFile ?? undefined,
       });
-
-      toast.success("Listing updated successfully!");
-      onSuccess(updated);
+      toast.success("Listing updated.");
+      onSaved(updated);
       onClose();
     } catch (err) {
-      if (err instanceof ApiError && err.data.errors) {
-        const fieldErrors: Record<string, string> = {};
-        for (const [k, v] of Object.entries(err.data.errors)) {
-          fieldErrors[k] = Array.isArray(v) ? v.join(" ") : String(v);
-        }
-        setErrors(fieldErrors);
-      } else if (err instanceof ApiError) {
-        toast.error(err.message);
-      } else {
-        toast.error("Failed to update listing. Please try again.");
-      }
+      const perField = fieldErrors(err);
+      if (Object.keys(perField).length) setErrors(perField);
+      else toast.error(errorMessage(err, "Failed to update listing. Please try again."));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Edit Listing" className="max-w-lg max-h-[90vh] overflow-y-auto">
-      <form onSubmit={handleSave} className="space-y-4 pt-1">
-        <Field label="Product Title" htmlFor="edit-title" error={errors.title} required>
+    <Modal
+      open={open}
+      onClose={() => !saving && onClose()}
+      title="Edit listing"
+      className="max-h-[90vh] max-w-lg overflow-y-auto"
+    >
+      <form onSubmit={handleSave} className="space-y-4 pt-1" noValidate>
+        {errors.non_field_errors ? (
+          <p className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+            {errors.non_field_errors}
+          </p>
+        ) : null}
+
+        <Field label="Title" htmlFor="edit-title" error={errors.title} required>
           <Input
             id="edit-title"
             value={form.title}
-            onChange={(e) => {
-              setForm((f) => ({ ...f, title: e.target.value }));
-              if (errors.title) setErrors((prev) => ({ ...prev, title: "" }));
-            }}
-            placeholder="e.g. Asus Tuf Gaming Laptop"
+            onChange={(e) => update("title", e.target.value)}
+            maxLength={200}
             disabled={saving}
-            required
           />
         </Field>
 
@@ -177,9 +172,10 @@ export function EditListingModal({
             <Select
               id="edit-category"
               value={form.categoryId}
-              onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
-              disabled={saving}
+              onChange={(e) => update("categoryId", e.target.value)}
+              disabled={saving || categories.length === 0}
             >
+              {categories.length === 0 ? <option value="">Loading…</option> : null}
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -192,15 +188,11 @@ export function EditListingModal({
             <Input
               id="edit-price"
               type="number"
+              inputMode="numeric"
               min={1}
               value={form.price}
-              onChange={(e) => {
-                setForm((f) => ({ ...f, price: e.target.value }));
-                if (errors.price) setErrors((prev) => ({ ...prev, price: "" }));
-              }}
-              placeholder="e.g. 45000"
+              onChange={(e) => update("price", e.target.value)}
               disabled={saving}
-              required
             />
           </Field>
         </div>
@@ -210,7 +202,7 @@ export function EditListingModal({
             <Select
               id="edit-condition"
               value={form.condition}
-              onChange={(e) => setForm((f) => ({ ...f, condition: e.target.value as ProductCondition }))}
+              onChange={(e) => update("condition", e.target.value as ProductCondition)}
               disabled={saving}
             >
               {CONDITIONS.map((c) => (
@@ -221,15 +213,19 @@ export function EditListingModal({
             </Select>
           </Field>
 
-          <Field label="Contact Preference" htmlFor="edit-contact">
+          <Field
+            label="Contact preference"
+            htmlFor="edit-contact"
+            error={errors.contact_preference}
+          >
             <Select
               id="edit-contact"
               value={form.contactPreference}
-              onChange={(e) => setForm((f) => ({ ...f, contactPreference: e.target.value as ContactPreference }))}
+              onChange={(e) => update("contactPreference", e.target.value as ContactPreference)}
               disabled={saving}
             >
-              <option value="in-app">In-app Chat</option>
-              <option value="whatsapp">WhatsApp</option>
+              <option value="in-app">In-app chat</option>
+              <option value="phone">Phone</option>
               <option value="email">Email</option>
             </Select>
           </Field>
@@ -238,93 +234,86 @@ export function EditListingModal({
         <Field label="Description" htmlFor="edit-description" error={errors.description} required>
           <Textarea
             id="edit-description"
-            rows={3}
+            rows={4}
             value={form.description}
-            onChange={(e) => {
-              setForm((f) => ({ ...f, description: e.target.value }));
-              if (errors.description) setErrors((prev) => ({ ...prev, description: "" }));
-            }}
-            placeholder="Describe specs, purchase date, reason for selling..."
+            onChange={(e) => update("description", e.target.value)}
             disabled={saving}
-            required
           />
         </Field>
 
-        <div className="flex items-center gap-2">
+        <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
           <input
             type="checkbox"
-            id="edit-negotiable"
             checked={form.negotiable}
-            onChange={(e) => setForm((f) => ({ ...f, negotiable: e.target.checked }))}
-            className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+            onChange={(e) => update("negotiable", e.target.checked)}
+            className="h-4 w-4 rounded border-border accent-primary"
             disabled={saving}
           />
-          <label htmlFor="edit-negotiable" className="text-xs font-medium text-foreground cursor-pointer">
-            Price is negotiable
-          </label>
-        </div>
+          Price is negotiable
+        </label>
 
-        {/* Optional Image Replacement */}
         <div>
-          <label className="mb-1 block text-xs font-semibold text-foreground">Update Photo (Optional)</label>
+          <p className="mb-1 text-xs font-semibold text-foreground">Photo (optional)</p>
           <input
             ref={fileRef}
             type="file"
             accept="image/png,image/jpeg,image/webp"
             className="hidden"
-            onChange={(e) => onPickImage(e.target.files?.[0])}
+            onChange={(e) => {
+              onPickImage(e.target.files?.[0]);
+              e.target.value = "";
+            }}
           />
           {imagePreview ? (
-            <div className="relative flex items-center gap-3 rounded-xl border border-border p-2">
-              <img src={imagePreview} alt="Preview" className="h-16 w-16 rounded-lg object-cover" />
-              <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-3 rounded-xl border border-border p-2">
+              <img src={imagePreview} alt="" className="h-16 w-16 rounded-lg object-cover" />
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-medium text-foreground">
-                  {imageFile ? imageFile.name : "Current Photo"}
+                  {imageFile ? imageFile.name : "Current photo"}
                 </p>
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
                   className="mt-1 text-xs text-primary hover:underline"
+                  disabled={saving}
                 >
-                  Change image
+                  Change photo
                 </button>
               </div>
-              {imageFile && (
+              {imageFile ? (
                 <button
                   type="button"
+                  aria-label="Discard new photo"
                   onClick={() => {
                     setImageFile(null);
-                    setImagePreview(initialData.imageUrl || null);
+                    setImagePreview(listing.images?.[0] ?? null);
                   }}
                   className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
-              )}
+              ) : null}
             </div>
           ) : (
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
+              disabled={saving}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border py-4 text-xs font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary"
             >
-              <ImagePlus className="h-4 w-4" /> Upload New Photo
+              <ImagePlus className="h-4 w-4" /> Upload a photo
             </button>
           )}
+          {errors.image ? <p className="mt-1 text-xs text-destructive">{errors.image}</p> : null}
         </div>
 
-        <div className="mt-6 flex justify-end gap-3 pt-2">
+        <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
           <Button type="submit" disabled={saving}>
-            {saving ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving...
-              </>
-            ) : (
-              "Save Changes"
-            )}
+            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {saving ? "Saving…" : "Save changes"}
           </Button>
         </div>
       </form>

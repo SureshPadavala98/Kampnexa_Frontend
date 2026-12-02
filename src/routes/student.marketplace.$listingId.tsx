@@ -1,5 +1,5 @@
-import { createFileRoute, Link, useNavigate, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   Heart,
@@ -14,106 +14,131 @@ import {
   Eye,
   Trash2,
   Loader2,
+  Phone,
+  Mail,
   Pencil,
 } from "lucide-react";
 import { PageContainer } from "@/components/PageContainer";
 import { ListingImageTile } from "@/components/ListingImageTile";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Badge, Card } from "@/components/ui/kampnexa-badge";
+import { Select } from "@/components/ui/kampnexa-input";
+import { Skeleton } from "@/components/ui/kampnexa-skeleton";
 import { Modal, ConfirmDialog } from "@/components/ui/Modal";
 import { EditListingModal } from "@/components/EditListingModal";
 import { SafetyNotice } from "@/components/StatusBadges";
-import { categoryLabel, conditionLabel } from "@/data/types";
-import { displaySellerName, formatINR, formatDate, initialsOf, timeAgo } from "@/utils/format";
+import { conditionLabel, type Listing, type ListingStatus } from "@/data/types";
+import { formatINR, formatDate, initialsOf, timeAgo } from "@/utils/format";
 import {
   getProductById,
-  backendProductToListing,
-  listingById,
-  toggleSaveListing,
+  toggleSaveProduct,
   reportProduct,
   deleteProduct,
-  getSimulatedSellerContact,
+  contactSeller,
+  updateProductStatus,
 } from "@/services/marketplaceService";
-import { getOrCreateConversation } from "@/services/store";
-import { useKampnexa } from "@/hooks/useKampnexa";
+import { ApiError, errorMessage } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/student/marketplace/$listingId")({
-  loader: async ({ params }) => {
-    try {
-      const product = await getProductById(params.listingId);
-      return {
-        listing: backendProductToListing(product),
-        collegeName: product.college_name,
-        viewsCount: product.views_count,
-        isBackend: true,
-      };
-    } catch {
-      const fallback = listingById(params.listingId);
-      if (!fallback) throw notFound();
-      return {
-        listing: fallback,
-        collegeName: fallback.city,
-        viewsCount: 1,
-        isBackend: false,
-      };
-    }
-  },
-  head: ({ loaderData }) => ({
+  head: () => ({
     meta: [
-      {
-        title: loaderData?.listing?.title
-          ? `${loaderData.listing.title} — Kampnexa Marketplace`
-          : "Listing — Kampnexa Campus Marketplace",
-      },
+      { title: "Listing — Kampnexa Campus Marketplace" },
       {
         name: "description",
         content:
           "View this student listing on Kampnexa: price, condition, college and safe handover details.",
       },
-      { property: "og:title", content: "Listing — Kampnexa Campus Marketplace" },
-      { property: "og:description", content: "View this student listing on Kampnexa." },
-      { property: "og:type", content: "website" },
     ],
   }),
   component: ListingDetailPage,
-  notFoundComponent: () => (
-    <PageContainer className="py-20 text-center">
-      <h1 className="text-2xl font-bold text-foreground">Listing not found</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        This listing may have been removed or the link is incorrect.
-      </p>
-      <Link
-        to="/student/marketplace"
-        className="mt-6 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
-      >
-        Back to marketplace
-      </Link>
-    </PageContainer>
-  ),
 });
 
+const CONTACT_LABEL: Record<Listing["contactPreference"], string> = {
+  "in-app": "In-app chat",
+  phone: "Phone",
+  email: "Email",
+};
+
+const STATUS_OPTIONS: {
+  value: Extract<ListingStatus, "active" | "reserved" | "sold">;
+  label: string;
+}[] = [
+  { value: "active", label: "Available" },
+  { value: "reserved", label: "Reserved" },
+  { value: "sold", label: "Sold" },
+];
+
 function ListingDetailPage() {
-  const { listing: initialListing, collegeName, viewsCount, isBackend } = Route.useLoaderData();
-  const state = useKampnexa();
+  const { listingId } = Route.useParams();
   const navigate = useNavigate();
 
-  const [listing, setListing] = useState(initialListing);
+  const [listing, setListing] = useState<Listing | null>(null);
+  const [loadError, setLoadError] = useState<{ notFound: boolean; message: string } | null>(null);
+
   const [contactOpen, setContactOpen] = useState(false);
+  const [contacting, setContacting] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reporting, setReporting] = useState(false);
+  const [statusSaving, setStatusSaving] = useState(false);
 
-  const saved = state.savedListings.includes(listing.id);
-  const contact = getSimulatedSellerContact(listing);
+  useEffect(() => {
+    let active = true;
+    setListing(null);
+    setLoadError(null);
+    getProductById(listingId)
+      .then((l) => active && setListing(l))
+      .catch((err) => {
+        if (!active) return;
+        setLoadError({
+          notFound: err instanceof ApiError && err.status === 404,
+          message: errorMessage(err, "Couldn't load this listing."),
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [listingId]);
 
-  // Check if current user is the owner/seller
-  const isOwner =
-    state.user?.name?.toLowerCase() === listing.sellerName.toLowerCase() ||
-    state.myListings.some((l) => l.id === listing.id);
+  if (loadError) {
+    return (
+      <PageContainer className="py-20 text-center">
+        <h1 className="text-2xl font-bold text-foreground">
+          {loadError.notFound ? "Listing not found" : "Something went wrong"}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {loadError.notFound
+            ? "This listing may have been sold, removed, or the link is incorrect."
+            : loadError.message}
+        </p>
+        <Link
+          to="/student/marketplace"
+          className="mt-6 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
+        >
+          Back to marketplace
+        </Link>
+      </PageContainer>
+    );
+  }
+
+  if (!listing) {
+    return (
+      <PageContainer className="max-w-5xl">
+        <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+          <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+          <div className="space-y-4">
+            <Skeleton className="h-6 w-2/3" />
+            <Skeleton className="h-10 w-1/3" />
+            <Skeleton className="h-32 w-full" />
+          </div>
+        </div>
+      </PageContainer>
+    );
+  }
 
   const share = async () => {
     const url = window.location.href;
@@ -125,31 +150,60 @@ function ListingDetailPage() {
       await navigator.clipboard.writeText(url);
       toast.success("Listing link copied to clipboard.");
     } catch {
-      toast.info("Sharing was cancelled.");
+      // user cancelled the share sheet
     }
   };
 
-  const handleContactAction = () => {
-    setContactOpen(false);
-    if (contact.preference === "in-app") {
-      getOrCreateConversation(listing.sellerName, listing.id);
-      toast.success("Opening chat with seller in Messages.");
-      navigate({ to: "/student/messages" });
-    } else {
-      toast.info(`Seller preferred contact: ${contact.detail}`);
+  const toggleSave = async () => {
+    try {
+      const isSaved = await toggleSaveProduct(listing.id);
+      setListing({ ...listing, isSaved });
+      toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
+
+  const openChat = async () => {
+    setContacting(true);
+    try {
+      const conversationId = await contactSeller(listing.id);
+      setContactOpen(false);
+      navigate({ to: "/student/messages", search: { c: conversationId } });
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't start a chat with the seller."));
+    } finally {
+      setContacting(false);
+    }
+  };
+
+  const changeStatus = async (status: Extract<ListingStatus, "active" | "reserved" | "sold">) => {
+    setStatusSaving(true);
+    try {
+      const updated = await updateProductStatus(listing.id, status);
+      setListing({ ...updated, isOwner: true });
+      toast.success(
+        status === "sold"
+          ? "Marked as sold."
+          : status === "reserved"
+            ? "Marked as reserved."
+            : "Listing is available again.",
+      );
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't update the listing."));
+    } finally {
+      setStatusSaving(false);
     }
   };
 
   const handleDeleteListing = async () => {
     setDeleting(true);
     try {
-      if (isBackend) {
-        await deleteProduct(listing.id);
-      }
-      toast.success("Listing removed successfully.");
+      await deleteProduct(listing.id);
+      toast.success("Listing removed.");
       navigate({ to: "/student/marketplace" });
-    } catch {
-      toast.error("Failed to delete listing. Please try again.");
+    } catch (err) {
+      toast.error(errorMessage(err, "Failed to delete listing."));
     } finally {
       setDeleting(false);
       setDeleteOpen(false);
@@ -157,22 +211,24 @@ function ListingDetailPage() {
   };
 
   const handleReportSubmit = async () => {
-    if (!reportReason.trim()) {
-      toast.error("Please provide a reason for reporting.");
+    if (reportReason.trim().length < 5) {
+      toast.error("Please describe the problem in a few words.");
       return;
     }
     setReporting(true);
     try {
-      await reportProduct(listing.id, reportReason.trim());
-      toast.success("Report submitted. Our moderation team will review this item.");
+      const message = await reportProduct(listing.id, reportReason.trim());
+      toast.success(message || "Report submitted. Our moderators will review this listing.");
       setReportOpen(false);
       setReportReason("");
-    } catch {
-      toast.error("Failed to submit report.");
+    } catch (err) {
+      toast.error(errorMessage(err, "Failed to submit report."));
     } finally {
       setReporting(false);
     }
   };
+
+  const unavailable = listing.status === "sold" || listing.status === "reserved";
 
   return (
     <PageContainer className="max-w-5xl">
@@ -184,9 +240,8 @@ function ListingDetailPage() {
       </Link>
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        {/* Image display */}
         <div className="space-y-3">
-          <div className="overflow-hidden rounded-2xl border border-border shadow-soft bg-secondary/30">
+          <div className="overflow-hidden rounded-2xl border border-border bg-secondary/30 shadow-soft">
             {listing.images && listing.images.length > 0 ? (
               <img
                 src={listing.images[0]}
@@ -202,20 +257,23 @@ function ListingDetailPage() {
               />
             )}
           </div>
-          {viewsCount > 0 && (
+          {listing.viewsCount ? (
             <div className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
               <Eye className="h-3.5 w-3.5" aria-hidden />
-              <span>{viewsCount} campus view{viewsCount === 1 ? "" : "s"}</span>
+              <span>
+                {listing.viewsCount} view{listing.viewsCount === 1 ? "" : "s"}
+              </span>
             </div>
-          )}
+          ) : null}
         </div>
 
-        {/* Details */}
         <div className="space-y-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
+              {listing.status === "sold" ? <Badge tone="danger">Sold</Badge> : null}
+              {listing.status === "reserved" ? <Badge tone="warning">Reserved</Badge> : null}
               <Badge tone="primary">{conditionLabel(listing.condition)}</Badge>
-              <Badge tone="outline">{categoryLabel(listing.category)}</Badge>
+              <Badge tone="outline">{listing.categoryName}</Badge>
               {listing.negotiable ? <Badge tone="neutral">Negotiable</Badge> : null}
             </div>
             <h1 className="mt-3 text-2xl font-bold text-foreground">{listing.title}</h1>
@@ -231,14 +289,15 @@ function ListingDetailPage() {
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <div>
                 <dt className="text-xs text-muted-foreground">College</dt>
-                <dd className="font-medium text-foreground truncate" title={collegeName}>
-                  {collegeName || "Campus Verified"}
+                <dd className="truncate font-medium text-foreground" title={listing.collegeName}>
+                  {listing.collegeName || "—"}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Location</dt>
                 <dd className="inline-flex items-center gap-1 font-medium text-foreground">
-                  <MapPin className="h-3.5 w-3.5" aria-hidden /> {listing.city || "Campus"}, {listing.state}
+                  <MapPin className="h-3.5 w-3.5" aria-hidden />
+                  {[listing.city, listing.state].filter(Boolean).join(", ") || "—"}
                 </dd>
               </div>
               <div>
@@ -250,8 +309,8 @@ function ListingDetailPage() {
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Seller prefers</dt>
-                <dd className="font-medium capitalize text-foreground">
-                  {contact.preference === "in-app" ? "In-app chat" : contact.preference}
+                <dd className="font-medium text-foreground">
+                  {CONTACT_LABEL[listing.contactPreference]}
                 </dd>
               </div>
             </dl>
@@ -259,70 +318,94 @@ function ListingDetailPage() {
 
           <section>
             <h2 className="text-sm font-semibold text-foreground">Description</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground whitespace-pre-line">
+            <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
               {listing.description || "No description provided."}
             </p>
           </section>
 
-          {/* Seller Trust Card */}
-          <Card className="p-4">
-            <div className="flex items-center gap-3">
-              <span className="gradient-primary flex h-11 w-11 items-center justify-center rounded-full font-display text-sm font-bold text-primary-foreground">
-                {initialsOf(listing.sellerName)}
-              </span>
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  {displaySellerName(listing.sellerName)}
-                  <span title="College-verified student">
-                    <BadgeCheck className="h-4 w-4 text-success" aria-hidden />
-                  </span>
-                </p>
+          {listing.isOwner ? (
+            <Card className="space-y-4 p-4">
+              <div>
+                <p className="text-sm font-semibold text-foreground">This is your listing</p>
                 <p className="text-xs text-muted-foreground">
-                  Verified student on Kampnexa · Identity protected
+                  Update its status so buyers know whether it's still available.
                 </p>
               </div>
-            </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  aria-label="Listing status"
+                  value={
+                    listing.status === "removed" || listing.status === "expired"
+                      ? "active"
+                      : listing.status
+                  }
+                  disabled={statusSaving}
+                  onChange={(e) => changeStatus(e.target.value as "active" | "reserved" | "sold")}
+                  className="w-40"
+                >
+                  {STATUS_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </Select>
+                {statusSaving ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                ) : null}
+                <Button variant="outline" onClick={() => setEditOpen(true)}>
+                  <Pencil className="h-4 w-4" aria-hidden /> Edit
+                </Button>
+                <Button variant="outline" onClick={share}>
+                  <Share2 className="h-4 w-4" aria-hidden /> Share
+                </Button>
+                <Button variant="danger" onClick={() => setDeleteOpen(true)} disabled={deleting}>
+                  <Trash2 className="h-4 w-4" aria-hidden /> Delete
+                </Button>
+              </div>
+            </Card>
+          ) : (
+            <Card className="p-4">
+              <div className="flex items-center gap-3">
+                <span className="gradient-primary flex h-11 w-11 items-center justify-center rounded-full font-display text-sm font-bold text-primary-foreground">
+                  {initialsOf(listing.sellerName)}
+                </span>
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                    {listing.sellerName}
+                    <span title="College-verified student">
+                      <BadgeCheck className="h-4 w-4 text-success" aria-hidden />
+                    </span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Verified student · Identity protected
+                  </p>
+                </div>
+              </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <Button onClick={() => setContactOpen(true)}>
-                <MessageCircle className="h-4 w-4" aria-hidden /> Contact seller
-              </Button>
-              <Button
-                variant={saved ? "secondary" : "outline"}
-                onClick={async () => {
-                  const isSaved = await toggleSaveListing(listing.id);
-                  toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
-                }}
-              >
-                <Heart className={cn("h-4 w-4", saved && "fill-current")} aria-hidden />
-                {saved ? "Saved" : "Save listing"}
-              </Button>
-              <Button variant="outline" onClick={share}>
-                <Share2 className="h-4 w-4" aria-hidden /> Share
-              </Button>
-              {isOwner ? (
-                <>
-                  <Button
-                    variant="outline"
-                    onClick={() => setEditOpen(true)}
-                  >
-                    <Pencil className="h-4 w-4" aria-hidden /> Edit Listing
-                  </Button>
-                  <Button
-                    variant="danger"
-                    onClick={() => setDeleteOpen(true)}
-                    disabled={deleting}
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden /> Delete
-                  </Button>
-                </>
-              ) : (
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <Button onClick={() => setContactOpen(true)} disabled={listing.status === "sold"}>
+                  <MessageCircle className="h-4 w-4" aria-hidden /> Contact seller
+                </Button>
+                <Button variant={listing.isSaved ? "secondary" : "outline"} onClick={toggleSave}>
+                  <Heart className={cn("h-4 w-4", listing.isSaved && "fill-current")} aria-hidden />
+                  {listing.isSaved ? "Saved" : "Save listing"}
+                </Button>
+                <Button variant="outline" onClick={share}>
+                  <Share2 className="h-4 w-4" aria-hidden /> Share
+                </Button>
                 <Button variant="outline" onClick={() => setReportOpen(true)}>
                   <Flag className="h-4 w-4" aria-hidden /> Report
                 </Button>
-              )}
-            </div>
-          </Card>
+              </div>
+              {unavailable ? (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {listing.status === "sold"
+                    ? "This item has been sold."
+                    : "The seller has reserved this item for another buyer. You can still message them."}
+                </p>
+              ) : null}
+            </Card>
+          )}
 
           <SafetyNotice>
             Inspect the item before paying. Prefer on-campus, public meetups during daytime. Never
@@ -331,97 +414,97 @@ function ListingDetailPage() {
         </div>
       </div>
 
-      {/* Contact dialog */}
       <Modal
         open={contactOpen}
         onClose={() => setContactOpen(false)}
-        title={`Contact ${displaySellerName(listing.sellerName)}`}
+        title={`Contact ${listing.sellerName}`}
       >
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            The seller has chosen to be contacted via{" "}
-            <strong className="capitalize">
-              {contact.preference === "in-app" ? "in-app chat" : contact.preference}
-            </strong>
-            .
+            The seller prefers to be contacted by{" "}
+            <strong>{CONTACT_LABEL[listing.contactPreference].toLowerCase()}</strong>.
           </p>
-          <div className="rounded-xl border border-border bg-secondary/50 p-4 text-center">
-            <p className="text-sm font-semibold text-foreground">{contact.detail}</p>
-          </div>
-          <Button className="w-full" onClick={handleContactAction}>
-            {contact.preference === "in-app" ? "Open chat in Messages" : "Done"}
+          {listing.contactValue ? (
+            <a
+              href={
+                listing.contactPreference === "phone"
+                  ? `tel:${listing.contactValue}`
+                  : `mailto:${listing.contactValue}`
+              }
+              className="flex items-center justify-center gap-2 rounded-xl border border-border bg-secondary/50 p-4 text-sm font-semibold text-foreground hover:bg-secondary"
+            >
+              {listing.contactPreference === "phone" ? (
+                <Phone className="h-4 w-4" aria-hidden />
+              ) : (
+                <Mail className="h-4 w-4" aria-hidden />
+              )}
+              {listing.contactValue}
+            </a>
+          ) : null}
+          <Button
+            className="w-full"
+            variant={listing.contactValue ? "outline" : "primary"}
+            onClick={openChat}
+            disabled={contacting}
+          >
+            {contacting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <MessageCircle className="h-4 w-4" />
+            )}
+            Message in Kampnexa
           </Button>
         </div>
       </Modal>
 
-      {/* Report dialog */}
-      <Modal
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-        title="Report this listing"
-      >
+      <Modal open={reportOpen} onClose={() => setReportOpen(false)} title="Report this listing">
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Please let our moderation team know why this item is inappropriate or violates campus rules:
+            Tell our moderators what's wrong with this listing. Your report is anonymous to the
+            seller.
           </p>
           <textarea
             className="w-full rounded-xl border border-border bg-background p-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             rows={3}
-            placeholder="e.g. Inappropriate item, misleading pricing, duplicate listing..."
+            maxLength={500}
+            placeholder="e.g. Prohibited item, misleading price, scam attempt…"
             value={reportReason}
             onChange={(e) => setReportReason(e.target.value)}
           />
-          <div className="flex gap-2 justify-end">
+          <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setReportOpen(false)}>
               Cancel
             </Button>
             <Button onClick={handleReportSubmit} disabled={reporting || !reportReason.trim()}>
-              {reporting ? (
-                <span className="flex items-center gap-1.5">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Submitting...
-                </span>
-              ) : (
-                "Submit report"
-              )}
+              {reporting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Submit report
             </Button>
           </div>
         </div>
       </Modal>
 
-      {/* Confirm Delete dialog */}
       <ConfirmDialog
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
         title="Delete listing"
-        message="Are you sure you want to remove this listing? This action cannot be undone."
+        message="Remove this listing from the marketplace? This can't be undone."
         confirmLabel="Delete listing"
         danger
         onConfirm={handleDeleteListing}
       />
 
-      <EditListingModal
-        open={editOpen}
-        onClose={() => setEditOpen(false)}
-        listingId={listing.id}
-        initialData={{
-          title: listing.title,
-          price: listing.price,
-          condition: listing.condition,
-          description: listing.description || "",
-          negotiable: listing.negotiable,
-          contactPreference: contact.preference,
-          categorySlug: listing.category,
-          imageUrl: listing.images?.[0] || null,
-        }}
-        onSuccess={(updated) => {
-          setListing(backendProductToListing(updated));
-        }}
-      />
+      {listing.isOwner ? (
+        <EditListingModal
+          open={editOpen}
+          listing={listing}
+          onClose={() => setEditOpen(false)}
+          onSaved={setListing}
+        />
+      ) : null}
 
-      <p className="flex items-center justify-center gap-2 pt-2 text-xs text-muted-foreground">
+      <p className="flex items-center justify-center gap-2 pt-6 text-xs text-muted-foreground">
         <ShieldCheck className="h-4 w-4 text-success" aria-hidden />
-        Kampnexa never asks for payments on the platform — all transactions happen in person between
-        students.
+        Kampnexa never takes payments — transactions happen in person between students.
       </p>
     </PageContainer>
   );

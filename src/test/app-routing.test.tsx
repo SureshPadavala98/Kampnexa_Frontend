@@ -28,6 +28,22 @@ describe("App routing", () => {
     { path: "/student/profile", expectedId: "/student/profile" },
     { path: "/student/messages", expectedId: "/student/messages" },
     { path: "/student/notifications", expectedId: "/student/notifications" },
+    { path: "/forgot-password", expectedId: "/forgot-password" },
+    { path: "/employer/dashboard", expectedId: "/employer/dashboard" },
+    { path: "/employer/opportunities", expectedId: "/employer/opportunities" },
+    { path: "/employer/opportunities/new", expectedId: "/employer/opportunities/new" },
+    {
+      path: "/employer/opportunities/3f1c2b9a-0000-4000-8000-000000000001",
+      expectedId: "/employer/opportunities/$opportunityId",
+    },
+    { path: "/employer/applications", expectedId: "/employer/applications" },
+    {
+      path: "/employer/applications/3f1c2b9a-0000-4000-8000-000000000002",
+      expectedId: "/employer/applications/$applicationId",
+    },
+    { path: "/employer/messages", expectedId: "/employer/messages" },
+    { path: "/employer/notifications", expectedId: "/employer/notifications" },
+    { path: "/employer/profile", expectedId: "/employer/profile" },
   ];
 
   routesToTest.forEach(({ path, expectedId }) => {

@@ -1,6 +1,12 @@
-import { createFileRoute, Link, useChildMatches, Outlet, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  useChildMatches,
+  Outlet,
+  useNavigate,
+} from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { SlidersHorizontal, X, Store, Loader2, Package, Pencil } from "lucide-react";
+import { SlidersHorizontal, X, Store, Loader2, PackageOpen } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageContainer";
 import { SearchBar } from "@/components/SearchBar";
@@ -11,30 +17,28 @@ import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input, Select } from "@/components/ui/kampnexa-input";
 import { SafetyNotice } from "@/components/StatusBadges";
 import { Tabs } from "@/components/ui/kampnexa-tabs";
-import { EditListingModal } from "@/components/EditListingModal";
+import { MyListingsGrid } from "@/components/MyListingsGrid";
+import { CONDITIONS, type Listing, type ProductCondition } from "@/data/types";
 import {
-  LISTING_CATEGORIES,
-  CONDITIONS,
-  type Listing,
-  type ListingCategory,
-  type ProductCondition,
-} from "@/data/types";
-import {
-  backendProductToListing,
   getCategories,
-  getProducts,
   getMyProducts,
-  toggleSaveListing,
-  queryListings,
+  getProducts,
+  toggleSaveProduct,
 } from "@/services/marketplaceService";
 import { getColleges } from "@/services/collegeService";
 import type { BackendCategory } from "@/types/marketplace";
-import { toBackendCondition } from "@/types/marketplace";
 import type { College } from "@/types/student";
 import { useKampnexa } from "@/hooks/useKampnexa";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { errorMessage } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
 
+type View = "all" | "my";
+
 export const Route = createFileRoute("/student/marketplace")({
+  validateSearch: (search: Record<string, unknown>): { view?: "my" } => ({
+    view: search.view === "my" ? "my" : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Campus Marketplace — Kampnexa" },
@@ -87,8 +91,22 @@ function MarketplaceRouteComponent() {
 }
 
 function MarketplacePage() {
+  const { view: viewParam } = Route.useSearch();
+  const view: View = viewParam === "my" ? "my" : "all";
+  const navigate = useNavigate({ from: "/student/marketplace" });
+  const setView = (next: View) =>
+    navigate({ search: next === "my" ? { view: "my" } : {}, replace: true });
+
   const state = useKampnexa();
-  const [filters, setFilters] = useState<Filters>(INITIAL);
+  const [filters, setFilters] = useState<Filters>(() => ({
+    ...INITIAL,
+    collegeId: state.collegeId ?? "all",
+  }));
+  const debouncedSearch = useDebouncedValue(filters.search.trim(), 350);
+  const debouncedMin = useDebouncedValue(filters.minPrice, 400);
+  const debouncedMax = useDebouncedValue(filters.maxPrice, 400);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -100,49 +118,31 @@ function MarketplacePage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<"all" | "my">(() => {
-    if (typeof window !== "undefined") {
-      const p = new URLSearchParams(window.location.search);
-      if (p.get("view") === "my") return "my";
-    }
-    return "all";
-  });
-  const [myItems, setMyItems] = useState<Listing[]>([]);
-  const [myTotal, setMyTotal] = useState(0);
-  const [myLoading, setMyLoading] = useState(false);
-  const [editingListing, setEditingListing] = useState<Listing | null>(null);
+  const [myItems, setMyItems] = useState<Listing[] | null>(null);
+  const [myTotal, setMyTotal] = useState<number | undefined>(undefined);
+  const [myError, setMyError] = useState<string | null>(null);
+  const [myReloadKey, setMyReloadKey] = useState(0);
 
-  const fetchMyProducts = () => {
-    setMyLoading(true);
+  // Own listings: loaded up front for the tab count, refreshed when the tab is opened.
+  useEffect(() => {
+    let active = true;
+    setMyError(null);
     getMyProducts()
       .then((res) => {
-        const mapped = res.results.map(backendProductToListing);
-        setMyItems(mapped);
-        setMyTotal(res.count);
+        if (!active) return;
+        setMyItems(res.items);
+        setMyTotal(res.total);
       })
-      .catch(() => {})
-      .finally(() => {
-        setMyLoading(false);
-      });
-  };
+      .catch((err) => active && setMyError(errorMessage(err, "Couldn't load your listings.")));
+    return () => {
+      active = false;
+    };
+  }, [view, myReloadKey]);
 
-  useEffect(() => {
-    fetchMyProducts();
-  }, []);
-
-  const handleTabChange = (newTab: "all" | "my") => {
-    setActiveTab(newTab);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      if (newTab === "my") {
-        url.searchParams.set("view", "my");
-        fetchMyProducts();
-      } else {
-        url.searchParams.delete("view");
-      }
-      window.history.replaceState({}, "", url.toString());
-    }
+  const onListingUpdated = (updated: Listing) => {
+    const swap = (list: Listing[]) => list.map((x) => (x.id === updated.id ? updated : x));
+    setMyItems((prev) => (prev ? swap(prev) : prev));
+    setItems(swap);
   };
 
   // 1. Initial metadata loading (categories and colleges)
@@ -171,49 +171,27 @@ function MarketplacePage() {
       setLoadingMore(true);
     }
 
-    const conditionParam =
-      filters.conditions.length === 1 ? toBackendCondition(filters.conditions[0]) : undefined;
-
+    setLoadError(null);
     getProducts({
-      search: filters.search.trim() || undefined,
-      category: filters.category !== "all" ? filters.category : undefined,
-      college_id: filters.collegeId !== "all" ? filters.collegeId : undefined,
-      min_price: filters.minPrice ? Number(filters.minPrice) : undefined,
-      max_price: filters.maxPrice ? Number(filters.maxPrice) : undefined,
-      condition: conditionParam,
+      search: debouncedSearch || undefined,
+      category: filters.category,
+      collegeId: filters.collegeId,
+      minPrice: debouncedMin ? Number(debouncedMin) : undefined,
+      maxPrice: debouncedMax ? Number(debouncedMax) : undefined,
+      conditions: filters.conditions,
+      sort: filters.sort,
       page,
-      page_size: PAGE_SIZE,
+      pageSize: PAGE_SIZE,
     })
       .then((res) => {
         if (!active) return;
-        const mapped = res.results.map(backendProductToListing);
-
-        // Client-side sort if requested
-        if (filters.sort === "price-asc") {
-          mapped.sort((a, b) => a.price - b.price);
-        } else if (filters.sort === "price-desc") {
-          mapped.sort((a, b) => b.price - a.price);
-        }
-
-        setItems((prev) => (isFirstPage ? mapped : [...prev, ...mapped]));
-        setTotal(res.count);
+        setItems((prev) => (isFirstPage ? res.items : [...prev, ...res.items]));
+        setTotal(res.total);
       })
-      .catch(() => {
-        // Fallback to local prototype listings if network is offline
+      .catch((err) => {
         if (!active) return;
-        const fallback = queryListings({
-          search: filters.search || undefined,
-          category: (filters.category !== "all" ? filters.category : "all") as ListingCategory,
-          collegeId: filters.collegeId,
-          minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
-          maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
-          conditions: filters.conditions.length ? filters.conditions : undefined,
-          sort: filters.sort,
-          page: 1,
-          pageSize: page * PAGE_SIZE,
-        });
-        setItems(fallback.items);
-        setTotal(fallback.total);
+        if (isFirstPage) setItems([]);
+        setLoadError(errorMessage(err, "Couldn't load listings."));
       })
       .finally(() => {
         if (active) {
@@ -225,7 +203,17 @@ function MarketplacePage() {
     return () => {
       active = false;
     };
-  }, [filters, page]);
+  }, [
+    debouncedSearch,
+    debouncedMin,
+    debouncedMax,
+    filters.category,
+    filters.collegeId,
+    filters.conditions,
+    filters.sort,
+    page,
+    reloadKey,
+  ]);
 
   const activeFilterCount =
     (filters.category !== "all" ? 1 : 0) +
@@ -265,35 +253,20 @@ function MarketplacePage() {
           >
             All
           </button>
-          {categories.length > 0
-            ? categories.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => setFilter("category", c.slug)}
-                  className={cn(
-                    "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                    filters.category === c.slug
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-secondary text-secondary-foreground hover:bg-accent",
-                  )}
-                >
-                  {c.name}
-                </button>
-              ))
-            : LISTING_CATEGORIES.map((c) => (
-                <button
-                  key={c.value}
-                  onClick={() => setFilter("category", c.value)}
-                  className={cn(
-                    "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                    filters.category === c.value
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-secondary text-secondary-foreground hover:bg-accent",
-                  )}
-                >
-                  {c.label}
-                </button>
-              ))}
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => setFilter("category", c.slug)}
+              className={cn(
+                "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                filters.category === c.slug
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-secondary-foreground hover:bg-accent",
+              )}
+            >
+              {c.name}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -319,7 +292,7 @@ function MarketplacePage() {
             inputMode="numeric"
             placeholder="0"
             value={filters.minPrice}
-            onChange={(e) => setFilter("minPrice", e.target.value)}
+            onChange={(e) => setFilter("minPrice", e.target.value.replace(/\D/g, ""))}
           />
         </Field>
         <Field label="Max price (₹)" htmlFor="f-max">
@@ -328,7 +301,7 @@ function MarketplacePage() {
             inputMode="numeric"
             placeholder="50000"
             value={filters.maxPrice}
-            onChange={(e) => setFilter("maxPrice", e.target.value)}
+            onChange={(e) => setFilter("maxPrice", e.target.value.replace(/\D/g, ""))}
           />
         </Field>
       </div>
@@ -384,80 +357,49 @@ function MarketplacePage() {
         }
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-3">
-        <Tabs
-          value={activeTab}
-          onChange={handleTabChange}
-          items={[
-            { value: "all", label: "All Campus Listings", count: total },
-            { value: "my", label: "My Listings", count: myTotal },
-          ]}
-        />
-        {activeTab === "my" && (
-          <Link
-            to="/student/sell"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary/10 px-3.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
-          >
-            + Sell another item
-          </Link>
-        )}
-      </div>
+      <Tabs
+        items={[
+          { value: "all", label: "All campus listings" },
+          { value: "my", label: "My listings", count: myTotal },
+        ]}
+        value={view}
+        onChange={setView}
+      />
 
-      {activeTab === "my" ? (
-        <div className="space-y-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              {myLoading ? "Loading your listings..." : `${myTotal} product${myTotal === 1 ? "" : "s"} listed by you`}
-            </p>
+      {view === "my" ? (
+        myError ? (
+          <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-6 text-center text-sm text-destructive">
+            {myError}{" "}
+            <button
+              className="font-semibold underline"
+              onClick={() => setMyReloadKey((k) => k + 1)}
+            >
+              Try again
+            </button>
           </div>
-
-          {myLoading ? (
-            <CardSkeletonGrid count={3} />
-          ) : myItems.length === 0 ? (
-            <EmptyState
-              icon={Store}
-              title="You haven't listed any items yet"
-              description="Declutter your room and earn cash by selling your books, gadgets, or hostel essentials to students on campus."
-              actionLabel="+ Sell an item"
-              onAction={() => navigate({ to: "/student/sell" })}
+        ) : myItems === null ? (
+          <CardSkeletonGrid count={3} />
+        ) : myItems.length === 0 ? (
+          <EmptyState
+            icon={PackageOpen}
+            title="You haven't listed anything yet"
+            description="Sell books, gadgets and hostel essentials to students on your campus."
+            actionLabel="Sell an item"
+            actionTo="/student/sell"
+          />
+        ) : (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              {myItems.length} listing{myItems.length === 1 ? "" : "s"} posted by you. Open one to
+              mark it reserved or sold.
+            </p>
+            <MyListingsGrid
+              listings={myItems}
+              onUpdated={onListingUpdated}
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
             />
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {myItems.map((l) => (
-                <div key={l.id} className="relative group">
-                  <ListingCard
-                    listing={l}
-                    saved={state.savedListings.includes(l.id)}
-                    onToggleSave={async () => {
-                      const isSaved = await toggleSaveListing(l.id);
-                      toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
-                    }}
-                  />
-                  <div className="mt-1.5 flex items-center justify-between px-1">
-                    <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-                      Your Listing
-                    </span>
-                    <div className="flex items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setEditingListing(l)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                      >
-                        <Pencil className="h-3 w-3" /> Edit
-                      </button>
-                      <Link
-                        to={`/student/marketplace/${l.id}`}
-                        className="text-xs font-medium text-muted-foreground hover:text-foreground"
-                      >
-                        View &rarr;
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+          </div>
+        )
       ) : (
         <>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -502,11 +444,23 @@ function MarketplacePage() {
 
             <div className="space-y-5">
               <p className="text-sm text-muted-foreground">
-                {loading ? "Searching campus listings..." : `${total} listing${total === 1 ? "" : "s"} found`}
+                {loading
+                  ? "Searching campus listings..."
+                  : `${total} listing${total === 1 ? "" : "s"} found`}
               </p>
 
               {loading ? (
                 <CardSkeletonGrid count={6} />
+              ) : loadError ? (
+                <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-6 text-center text-sm text-destructive">
+                  {loadError}{" "}
+                  <button
+                    className="font-semibold underline"
+                    onClick={() => setReloadKey((k) => k + 1)}
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : items.length === 0 ? (
                 <EmptyState
                   icon={activeFilterCount || filters.search ? SlidersHorizontal : Store}
@@ -533,10 +487,17 @@ function MarketplacePage() {
                       <ListingCard
                         key={l.id}
                         listing={l}
-                        saved={state.savedListings.includes(l.id)}
+                        saved={l.isSaved}
                         onToggleSave={async () => {
-                          const isSaved = await toggleSaveListing(l.id);
-                          toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
+                          try {
+                            const isSaved = await toggleSaveProduct(l.id);
+                            setItems((prev) =>
+                              prev.map((x) => (x.id === l.id ? { ...x, isSaved } : x)),
+                            );
+                            toast.success(isSaved ? "Saved to your list." : "Removed from saved.");
+                          } catch (err) {
+                            toast.error(errorMessage(err));
+                          }
                         }}
                       />
                     ))}
@@ -565,28 +526,6 @@ function MarketplacePage() {
             </div>
           </div>
         </>
-      )}
-
-      {editingListing && (
-        <EditListingModal
-          open={!!editingListing}
-          onClose={() => setEditingListing(null)}
-          listingId={editingListing.id}
-          initialData={{
-            title: editingListing.title,
-            price: editingListing.price,
-            condition: editingListing.condition,
-            description: editingListing.description || "",
-            negotiable: editingListing.negotiable,
-            categorySlug: editingListing.category,
-            imageUrl: editingListing.images?.[0] || null,
-          }}
-          onSuccess={(updated) => {
-            const mapped = backendProductToListing(updated);
-            setMyItems((prev) => prev.map((item) => (item.id === mapped.id ? mapped : item)));
-            setItems((prev) => prev.map((item) => (item.id === mapped.id ? mapped : item)));
-          }}
-        />
       )}
     </div>
   );

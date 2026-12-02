@@ -64,3 +64,19 @@ export function initialsOf(name: string): string {
   const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
   return (first + last).toUpperCase();
 }
+
+/** Short display name for a college: its short_name if set, else a compact form of the name. */
+export function collegeShortName(name: string, shortName?: string | null): string {
+  if (shortName) return shortName;
+  if (name.length <= 28) return name;
+  const upper = name
+    .replace(/[^A-Z ]/g, "")
+    .replace(/\s+/g, "")
+    .trim();
+  if (upper.length >= 3 && upper.length <= 8) return upper;
+  return name
+    .split(" ")
+    .slice(0, 3)
+    .map((w) => w[0])
+    .join("");
+}

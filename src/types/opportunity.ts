@@ -1,9 +1,4 @@
-import type {
-  Opportunity,
-  OpportunityType,
-  WorkMode,
-  ApplicationStatus,
-} from "@/data/types";
+import type { Opportunity, OpportunityType, WorkMode, ApplicationStatus } from "@/data/types";
 
 export interface BackendOpportunityItem {
   id: string;
@@ -19,7 +14,7 @@ export interface BackendOpportunityItem {
   salary_max: number | null;
   prize_pool: string;
   duration_months: number | null;
-  deadline: string;
+  deadline: string | null;
   posted_at: string;
   is_employer_verified: boolean;
   status: string;
@@ -32,16 +27,20 @@ export interface BackendOpportunityDetail extends BackendOpportunityItem {
   responsibilities: string[];
   eligibility: string;
   application_requirements: string[];
+  company_description?: string;
+  company_website?: string;
+  is_accepting_applications?: boolean;
   created_at: string;
   updated_at: string;
 }
 
 export interface BackendApplicationItem {
   id: string;
-  opportunity: BackendOpportunityItem | BackendOpportunityDetail;
+  opportunity: BackendOpportunityItem;
   resume_url: string | null;
   resume_name: string | null;
   status: ApplicationStatus;
+  status_updated_at?: string | null;
   applied_at: string;
   notes: string;
 }
@@ -68,8 +67,7 @@ export interface OpportunityFilters {
 export function backendOpportunityToFrontend(
   b: BackendOpportunityItem | BackendOpportunityDetail,
 ): Opportunity {
-  const isDetail = "description" in b;
-  const detail = isDetail ? (b as BackendOpportunityDetail) : null;
+  const detail = "description" in b ? (b as BackendOpportunityDetail) : null;
 
   return {
     id: b.id,
@@ -84,16 +82,24 @@ export function backendOpportunityToFrontend(
     salaryMax: b.salary_max ?? undefined,
     prizePool: b.prize_pool || undefined,
     durationMonths: b.duration_months ?? undefined,
-    deadline: b.deadline ? b.deadline.slice(0, 10) : new Date().toISOString().slice(0, 10),
-    postedAt: b.posted_at ? b.posted_at.slice(0, 10) : new Date().toISOString().slice(0, 10),
+    deadline: b.deadline ? b.deadline.slice(0, 10) : "",
+    postedAt: b.posted_at ? b.posted_at.slice(0, 10) : "",
     skills: Array.isArray(b.skills) ? b.skills : [],
-    description: detail?.description || "",
+    description: detail?.description ?? "",
     responsibilities: Array.isArray(detail?.responsibilities) ? detail.responsibilities : [],
-    eligibility: detail?.eligibility || "",
+    eligibility: detail?.eligibility ?? "",
     verifiedEmployer: Boolean(b.is_employer_verified),
-    applicationRequirements: Array.isArray(detail?.application_requirements)
-      ? detail.application_requirements
-      : ["Resume"],
+    applicationRequirements:
+      detail &&
+      Array.isArray(detail.application_requirements) &&
+      detail.application_requirements.length
+        ? detail.application_requirements
+        : ["Resume"],
     hasApplied: Boolean(b.has_applied),
+    isSaved: Boolean(b.is_saved),
+    status: b.status,
+    companyDescription: detail?.company_description || undefined,
+    companyWebsite: detail?.company_website || undefined,
+    isAcceptingApplications: detail?.is_accepting_applications,
   };
 }

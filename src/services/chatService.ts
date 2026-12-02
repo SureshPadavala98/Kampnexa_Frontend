@@ -1,140 +1,61 @@
 ﻿import { api } from "@/lib/apiClient";
-import type {
-  BackendConversation,
-  BackendMessageItem,
-  CreateConversationPayload,
-} from "@/types/communication";
-import { getState, setState } from "./store";
+import type { BackendConversation, BackendMessageItem } from "@/types/communication";
+import { setState } from "./store";
 
-/** Fetch all active conversations for the authenticated user. */
+/** All conversations for the signed-in user, newest activity first. */
 export async function getConversations(): Promise<BackendConversation[]> {
-  try {
-    const res = await api.get<{ success: boolean; results: BackendConversation[] }>(
-      "/messages/conversations/",
-    );
-    return res.results;
-  } catch {
-    // Return fallback local conversations
-    const local = getState().messages;
-    return local.map((c) => ({
-      id: c.id,
-      conversation_type: "direct",
-      context_type: c.aboutListingId ? "marketplace" : "general",
-      title: c.aboutListingId ? `Marketplace: ${c.aboutListingId}` : "",
-      with_user: {
-        user_id: "demo-peer",
-        username: c.withName.toLowerCase().replace(/\s+/g, "_"),
-        name: c.withName,
-        role: "student",
-      },
-      last_message: c.messages.length > 0 ? {
-        id: `msg-${Date.now()}`,
-        sender_id: c.messages[c.messages.length - 1].from === "me" ? "me" : "them",
-        sender_name: c.messages[c.messages.length - 1].from === "me" ? "Me" : c.withName,
-        message_type: "text",
-        message: c.messages[c.messages.length - 1].text,
-        created_at: new Date().toISOString(),
-      } : null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      participants: [],
-    }));
-  }
+  const res = await api.get<{ success: boolean; results: BackendConversation[] }>(
+    "/messages/conversations/",
+  );
+  return res.results;
 }
 
-/** Create or retrieve an existing direct conversation with another user. */
-export async function createConversation(
-  payload: CreateConversationPayload,
-): Promise<{ success: boolean; conversation_id: string; already_exists: boolean }> {
-  try {
-    return await api.post<{ success: boolean; conversation_id: string; already_exists: boolean }>(
-      "/messages/conversations/",
-      payload,
-    );
-  } catch (err: any) {
-    if (err?.status && err.status >= 400 && err.status < 500) {
-      throw err;
-    }
-    // Fallback: create mock conversation locally
-    const newId = `c-mock-${Date.now()}`;
-    const now = new Date();
-    const timeStr = `${now.toISOString().slice(0, 10)} ${now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
-    setState((prev) => ({
-      messages: [
-        {
-          id: newId,
-          withName: payload.title || "Campus Member",
-          aboutListingId: payload.title,
-          messages: payload.message ? [{ from: "me", text: payload.message, at: timeStr }] : [],
-        },
-        ...prev.messages,
-      ],
-    }));
-    return { success: true, conversation_id: newId, already_exists: false };
-  }
-}
-
-/** Fetch messages in an active conversation. */
+/**
+ * Messages in a conversation (also marks it read). Pass `after` (ISO time of the
+ * newest message you already have) to fetch only new messages when polling.
+ */
 export async function getConversationMessages(
   conversationId: string,
+  after?: string,
 ): Promise<BackendMessageItem[]> {
-  try {
-    const res = await api.get<{ success: boolean; results: BackendMessageItem[] }>(
-      `/messages/conversations/${conversationId}/messages/`,
-    );
-    return res.results;
-  } catch {
-    const conv = getState().messages.find((c) => c.id === conversationId);
-    if (!conv) return [];
-    return conv.messages.map((m, idx) => ({
-      id: `local-msg-${idx}`,
-      sender_id: m.from === "me" ? "me" : "them",
-      sender_name: m.from === "me" ? "Me" : conv.withName,
-      message_type: "text",
-      message: m.text,
-      created_at: new Date().toISOString(),
-    }));
-  }
+  const qs = after ? `?after=${encodeURIComponent(after)}` : "";
+  const res = await api.get<{ success: boolean; results: BackendMessageItem[] }>(
+    `/messages/conversations/${conversationId}/messages/${qs}`,
+  );
+  return res.results;
 }
 
-/** Send a message in an existing conversation. */
 export async function sendChatMessage(
   conversationId: string,
-  messageText: string,
+  text: string,
 ): Promise<BackendMessageItem> {
-  const text = messageText.trim();
-  if (!text) throw new Error("Message cannot be empty.");
+  const message = text.trim();
+  if (!message) throw new Error("Message cannot be empty.");
+  const res = await api.post<{ success: boolean; message: BackendMessageItem }>(
+    `/messages/conversations/${conversationId}/messages/`,
+    { message },
+  );
+  return res.message;
+}
 
-  try {
-    const res = await api.post<{
-      success: boolean;
-      message: BackendMessageItem;
-    }>(`/messages/conversations/${conversationId}/messages/`, {
-      message: text,
-      message_type: "text",
-    });
-    return res.message;
-  } catch (err: any) {
-    if (err?.status && err.status >= 400 && err.status < 500) {
-      throw err;
-    }
-    // Fallback
-    const now = new Date();
-    const timeStr = `${now.toISOString().slice(0, 10)} ${now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
-    setState((prev) => ({
-      messages: prev.messages.map((c) =>
-        c.id === conversationId
-          ? { ...c, messages: [...c.messages, { from: "me", text, at: timeStr }] }
-          : c,
-      ),
-    }));
-    return {
-      id: `msg-${Date.now()}`,
-      sender_id: "me",
-      sender_name: "Me",
-      message_type: "text",
-      message: text,
-      created_at: now.toISOString(),
-    };
-  }
+/** Start (or reopen) a chat about a job application. Used by both employer and student. */
+export async function startApplicationChat(
+  applicationId: string,
+  message?: string,
+): Promise<string> {
+  const res = await api.post<{ success: boolean; conversation_id: string }>(
+    "/messages/conversations/",
+    {
+      application_id: applicationId,
+      message: message ?? "",
+    },
+  );
+  return res.conversation_id;
+}
+
+/** Refresh the unread message badge. */
+export async function refreshUnreadMessages(): Promise<number> {
+  const res = await api.get<{ success: boolean; unread_count: number }>("/messages/unread-count/");
+  setState({ unreadMessages: res.unread_count });
+  return res.unread_count;
 }

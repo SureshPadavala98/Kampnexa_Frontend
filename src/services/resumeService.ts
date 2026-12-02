@@ -28,60 +28,34 @@ export function validateResumeFile(file: File): ResumeValidation {
   return { ok: true };
 }
 
-/** Get the current student's resume metadata from the Django backend. */
-export async function getResume(): Promise<ResumeData | null> {
-  try {
-    const res = await api.get<{ success: boolean; resume: ResumeData | null }>(
-      "/student/resume/",
-    );
-    if (res.resume) {
-      const record: ResumeRecord = {
-        fileName: res.resume.name,
-        sizeKb: Math.round(res.resume.size / 1024),
-        uploadedAt: new Date().toISOString(),
-      };
-      setState({ resume: record });
-      return res.resume;
-    }
-    setState({ resume: null });
-    return null;
-  } catch {
-    return null;
-  }
+function toRecord(data: ResumeData): ResumeRecord {
+  return { fileName: data.name, sizeKb: Math.max(1, Math.round(data.size / 1024)), url: data.url };
 }
 
-/** Upload a new resume file to the Django backend. */
+/** The signed-in student's resume, or null if none is uploaded. */
+export async function getResume(): Promise<ResumeData | null> {
+  const res = await api.get<{ success: boolean; resume: ResumeData | null }>("/student/resume/");
+  setState({ resume: res.resume ? toRecord(res.resume) : null });
+  return res.resume;
+}
+
+/** Upload (or replace) the resume. */
 export async function uploadResume(file: File): Promise<ResumeData> {
   const check = validateResumeFile(file);
-  if (!check.ok) {
-    throw new Error(check.error);
-  }
+  if (!check.ok) throw new Error(check.error);
 
   const formData = new FormData();
   formData.append("resume", file);
-
   const res = await api.post<{ success: boolean; message: string; resume_url: string }>(
     "/student/resume/",
     formData,
   );
 
-  const resumeData: ResumeData = {
-    url: res.resume_url,
-    name: file.name,
-    size: file.size,
-  };
-
-  const record: ResumeRecord = {
-    fileName: file.name,
-    sizeKb: Math.round(file.size / 1024),
-    uploadedAt: new Date().toISOString(),
-  };
-  setState({ resume: record });
-
-  return resumeData;
+  const data: ResumeData = { url: res.resume_url, name: file.name, size: file.size };
+  setState({ resume: toRecord(data) });
+  return data;
 }
 
-/** Delete the current student's resume from the Django backend. */
 export async function deleteResume(): Promise<void> {
   await api.delete("/student/resume/");
   setState({ resume: null });
@@ -89,10 +63,6 @@ export async function deleteResume(): Promise<void> {
 
 export function currentResume(): ResumeRecord | null {
   return getState().resume;
-}
-
-export function removeResume() {
-  return deleteResume();
 }
 
 export function hasResume(): boolean {

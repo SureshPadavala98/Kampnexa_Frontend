@@ -5,6 +5,7 @@ import { Logo } from "@/components/Logo";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { isAuthenticated } from "@/lib/apiClient";
 import { initialsOf } from "@/utils/format";
+import { homePathFor } from "@/services/authService";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -25,7 +26,8 @@ export function PublicHeader() {
   const state = useKampnexa();
   const loggedIn = typeof window !== "undefined" && isAuthenticated();
   const displayName =
-    state.profile?.fullName || state.user?.name || state.user?.username || "Student";
+    state.profile?.fullName || state.user?.name || state.user?.username || "Account";
+  const dashboardPath = homePathFor(state.user?.role);
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
@@ -47,7 +49,7 @@ export function PublicHeader() {
         <div className="hidden items-center gap-2 md:flex">
           {loggedIn ? (
             <Link
-              to="/student/dashboard"
+              to={dashboardPath}
               className="gradient-primary inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-primary-foreground shadow-glow transition-opacity hover:opacity-90"
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-foreground/20 text-xs font-bold">
@@ -102,7 +104,7 @@ export function PublicHeader() {
             ))}
             {loggedIn ? (
               <Link
-                to="/student/dashboard"
+                to={dashboardPath}
                 onClick={() => setOpen(false)}
                 className="gradient-primary mt-2 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-medium text-primary-foreground"
               >

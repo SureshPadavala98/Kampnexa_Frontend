@@ -1,4 +1,4 @@
-/** Shared TypeScript types for Kampnexa mock data and services. */
+/** Shared TypeScript types used by pages and services. */
 
 export type ListingCategory =
   "books" | "electronics" | "fashion" | "hostel" | "sports" | "cycles" | "lab" | "other";
@@ -33,22 +33,32 @@ export function conditionLabel(value: ProductCondition): string {
 
 export type ContactPreference = "in-app" | "phone" | "email";
 
+export type ListingStatus = "active" | "reserved" | "sold" | "removed" | "expired";
+
 export interface Listing {
   id: string;
   title: string;
   category: ListingCategory;
+  categoryName: string;
   price: number;
   condition: ProductCondition;
   description: string;
   collegeId: string;
+  collegeName: string;
+  collegeShortName: string;
   city: string;
   state: string;
   postedAt: string; // ISO date
-  sellerName: string; // full name stored privately; UI shows a masked version
+  sellerName: string; // already masked by the backend ("Rahul S.")
   contactPreference: ContactPreference;
-  contactValue: string; // simulated, never a real number
+  /** Phone or email, only when the seller made it public and the viewer is a signed-in student. */
+  contactValue: string | null;
   negotiable: boolean;
   images?: string[];
+  status: ListingStatus;
+  isSaved: boolean;
+  isOwner: boolean;
+  viewsCount?: number;
 }
 
 export type OpportunityType =
@@ -90,6 +100,12 @@ export interface Opportunity {
   postedAt: string;
   verifiedEmployer: boolean;
   applicationRequirements: string[];
+  hasApplied: boolean;
+  isSaved: boolean;
+  status?: string;
+  companyDescription?: string;
+  companyWebsite?: string;
+  isAcceptingApplications?: boolean;
 }
 
 export type ApplicationStatus = "applied" | "under-review" | "interview" | "offered" | "rejected";
@@ -123,17 +139,13 @@ export interface NotificationItem {
   body: string;
   createdAt: string;
   read: boolean;
+  /** In-app path to open when the notification is clicked, if any. */
+  link?: string;
 }
 
 export interface ChatMessage {
+  id: string;
   from: "me" | "them";
   text: string;
-  at: string;
-}
-
-export interface Conversation {
-  id: string;
-  withName: string;
-  aboutListingId?: string;
-  messages: ChatMessage[];
+  at: string; // ISO timestamp
 }

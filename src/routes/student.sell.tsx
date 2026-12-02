@@ -5,21 +5,14 @@ import { ImagePlus, Trash2, ArrowLeft, Loader2, AlertCircle, Building2 } from "l
 import { PageContainer } from "@/components/PageContainer";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input, Select, Textarea } from "@/components/ui/kampnexa-input";
-import {
-  CONDITIONS,
-  type ContactPreference,
-  type ProductCondition,
-} from "@/data/types";
-import {
-  createProduct,
-  getCategories,
-} from "@/services/marketplaceService";
+import { CONDITIONS, type ContactPreference, type ProductCondition } from "@/data/types";
+import { createProduct, getCategories } from "@/services/marketplaceService";
 import { getStudentProfile } from "@/services/profileService";
 import type { BackendCategory } from "@/types/marketplace";
 import { toBackendCondition, toBackendContactPref } from "@/types/marketplace";
 import type { StudentProfileData } from "@/types/student";
 import { formatINR } from "@/utils/format";
-import { ApiError } from "@/lib/apiClient";
+import { errorMessage, fieldErrors } from "@/lib/apiClient";
 
 export const Route = createFileRoute("/student/sell")({
   head: () => ({
@@ -79,16 +72,10 @@ function SellPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      getCategories().catch(() => []),
-      getStudentProfile().catch(() => null),
-    ])
+    Promise.all([getCategories().catch(() => []), getStudentProfile().catch(() => null)])
       .then(([cats, prof]) => {
         if (!active) return;
         setCategories(cats);
-        if (cats.length > 0 && !form.categoryId) {
-          setForm((f) => ({ ...f, categoryId: cats[0].id }));
-        }
         setProfile(prof);
       })
       .finally(() => {
@@ -139,8 +126,8 @@ function SellPage() {
     setServerError("");
     if (Object.keys(errs).length > 0) return;
 
-    if (!profile?.college) {
-      toast.error("Please select a college in your profile before listing a product.");
+    if (!profile?.is_college_verified) {
+      toast.error("Verify your college before listing a product.");
       return;
     }
 
@@ -164,12 +151,13 @@ function SellPage() {
         params: { listingId: created.id },
       });
     } catch (err) {
-      if (err instanceof ApiError) {
-        setServerError(err.message || "Failed to publish listing. Please check your details.");
-      } else {
-        setServerError("An unexpected error occurred while publishing the listing.");
+      const perField = fieldErrors(err);
+      const mapped: Record<string, string> = {};
+      for (const [k, v] of Object.entries(perField)) {
+        mapped[k === "category_id" ? "category" : k === "is_rules_accepted" ? "agreeRules" : k] = v;
       }
-      toast.error("Could not create listing. Review fields and try again.");
+      setErrors(mapped);
+      setServerError(errorMessage(err, "Failed to publish listing. Please check your details."));
     } finally {
       setSubmitting(false);
     }
@@ -184,7 +172,7 @@ function SellPage() {
     );
   }
 
-  const hasCollege = Boolean(profile?.college);
+  const hasCollege = Boolean(profile?.is_college_verified);
 
   return (
     <PageContainer className="max-w-3xl">
@@ -204,16 +192,16 @@ function SellPage() {
         <div className="mt-6 flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4 text-warning-foreground">
           <AlertCircle className="h-5 w-5 shrink-0 text-warning mt-0.5" />
           <div className="text-sm">
-            <p className="font-semibold text-foreground">Campus affiliation required</p>
+            <p className="font-semibold text-foreground">College verification required</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Buyers need to know which college campus you're listing from. Please complete your college
-              verification before listing products.
+              Only verified students can sell, so buyers know who they are dealing with. Verify your
+              college email to start listing.
             </p>
             <Link
               to="/verify-college"
               className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
             >
-              <Building2 className="h-3.5 w-3.5" /> Set your college
+              <Building2 className="h-3.5 w-3.5" /> Verify your college
             </Link>
           </div>
         </div>
@@ -312,8 +300,8 @@ function SellPage() {
             <Building2 className="h-4 w-4 text-primary shrink-0" />
             <span>
               Pickup location will be listed as:{" "}
-              <strong className="text-foreground">{profile.college.name}</strong> ({profile.college.city},{" "}
-              {profile.college.state})
+              <strong className="text-foreground">{profile.college.name}</strong> (
+              {profile.college.city}, {profile.college.state})
             </span>
           </div>
         )}
@@ -379,7 +367,11 @@ function SellPage() {
           <Field
             label="Contact preference"
             htmlFor="sell-contact"
-            hint="How buyers can reach you. In-app chat keeps your contact details protected."
+            hint={
+              form.contactPreference === "in-app"
+                ? "Buyers message you inside Kampnexa. Your phone and email stay private."
+                : "Buyers see this only if you made it public in your profile; otherwise they can still message you in-app."
+            }
           >
             <Select
               id="sell-contact"

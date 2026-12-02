@@ -57,3 +57,19 @@ export function DemoNote({ children }: { children?: React.ReactNode }) {
     </p>
   );
 }
+
+/** Employer-facing status of a posted opportunity (active past its deadline shows as expired). */
+export function OpportunityStatusBadge({
+  opportunity,
+}: {
+  opportunity: { status: string; deadline: string | null };
+}) {
+  const today = new Date().toISOString().slice(0, 10);
+  const expired =
+    opportunity.status === "expired" ||
+    (opportunity.status === "active" && !!opportunity.deadline && opportunity.deadline < today);
+  if (expired) return <Badge tone="neutral">Expired</Badge>;
+  if (opportunity.status === "active") return <Badge tone="success">Active</Badge>;
+  if (opportunity.status === "draft") return <Badge tone="warning">Draft</Badge>;
+  return <Badge tone="neutral">Closed</Badge>;
+}
