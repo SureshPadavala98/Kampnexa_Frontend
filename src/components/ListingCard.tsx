@@ -64,7 +64,7 @@ export function ListingCard({
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone="primary">{conditionLabel(listing.condition)}</Badge>
-          <Badge tone="outline">{categoryLabel(listing.category)}</Badge>
+          <Badge tone="outline">{listing.categoryName || categoryLabel(listing.category)}</Badge>
           {listing.negotiable ? <Badge tone="neutral">Negotiable</Badge> : null}
           {listing.status === "sold" ? <Badge tone="danger">Sold</Badge> : null}
           {listing.status === "reserved" ? <Badge tone="warning">Reserved</Badge> : null}

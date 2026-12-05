@@ -67,12 +67,16 @@ interface DashboardData {
   listings: Listing[];
   opportunities: Opportunity[];
   applications: BackendApplicationItem[];
-  applicationCount: number;
-  myListingCount: number;
-  savedListingCount: number;
-  savedOpportunityCount: number;
-  profileCompletion: number;
+  /** Counts are undefined when their request failed, so the UI shows "–" rather than a false 0. */
+  applicationCount: number | undefined;
+  myListingCount: number | undefined;
+  savedListingCount: number | undefined;
+  savedOpportunityCount: number | undefined;
+  profileCompletion: number | undefined;
+  failed: { listings: boolean; opportunities: boolean; applications: boolean };
 }
+
+const LOAD_FAILED = "Couldn't load this right now. Refresh the page to try again.";
 
 function settled<T>(r: PromiseSettledResult<T>): T | null {
   return r.status === "fulfilled" ? r.value : null;
@@ -103,11 +107,16 @@ function DashboardPage() {
         listings: (settled(prod)?.items ?? []).filter((l) => !l.isOwner).slice(0, 3),
         opportunities: settled(opp)?.items ?? [],
         applications: appPage?.results.slice(0, 4) ?? [],
-        applicationCount: appPage?.count ?? 0,
-        myListingCount: settled(mine)?.total ?? 0,
-        savedListingCount: settled(savedProd)?.total ?? 0,
-        savedOpportunityCount: settled(savedOpp)?.length ?? 0,
-        profileCompletion: settled(profile)?.profile_completion_percentage ?? 0,
+        applicationCount: appPage?.count,
+        myListingCount: settled(mine)?.total,
+        savedListingCount: settled(savedProd)?.total,
+        savedOpportunityCount: settled(savedOpp)?.length,
+        profileCompletion: settled(profile)?.profile_completion_percentage,
+        failed: {
+          listings: prod.status === "rejected",
+          opportunities: opp.status === "rejected",
+          applications: apps.status === "rejected",
+        },
       });
     });
     return () => {
@@ -124,7 +133,10 @@ function DashboardPage() {
           ? {
               ...d,
               listings: d.listings.map((l) => (l.id === id ? { ...l, isSaved: saved } : l)),
-              savedListingCount: Math.max(0, d.savedListingCount + (saved ? 1 : -1)),
+              savedListingCount:
+                d.savedListingCount === undefined
+                  ? undefined
+                  : Math.max(0, d.savedListingCount + (saved ? 1 : -1)),
             }
           : d,
       );
@@ -144,7 +156,10 @@ function DashboardPage() {
               opportunities: d.opportunities.map((o) =>
                 o.id === id ? { ...o, isSaved: saved } : o,
               ),
-              savedOpportunityCount: Math.max(0, d.savedOpportunityCount + (saved ? 1 : -1)),
+              savedOpportunityCount:
+                d.savedOpportunityCount === undefined
+                  ? undefined
+                  : Math.max(0, d.savedOpportunityCount + (saved ? 1 : -1)),
             }
           : d,
       );
@@ -156,7 +171,11 @@ function DashboardPage() {
 
   const unread = state.notifications.filter((n) => !n.read);
   const profileCompletion = data?.profileCompletion ?? 0;
-  const totalSaved = (data?.savedListingCount ?? 0) + (data?.savedOpportunityCount ?? 0);
+  const profileKnown = data?.profileCompletion !== undefined;
+  const totalSaved =
+    data?.savedListingCount === undefined || data?.savedOpportunityCount === undefined
+      ? undefined
+      : data.savedListingCount + data.savedOpportunityCount;
 
   return (
     <div className="space-y-8">
@@ -244,11 +263,13 @@ function DashboardPage() {
           to="/student/saved"
           label="Saved items"
           icon={Bookmark}
-          value={data ? totalSaved : undefined}
+          value={totalSaved}
           hint={
-            data
-              ? `${data.savedListingCount} listings, ${data.savedOpportunityCount} opportunities`
-              : "Loading…"
+            !data
+              ? "Loading…"
+              : totalSaved === undefined
+                ? "Couldn't load saved items"
+                : `${data.savedListingCount} listings, ${data.savedOpportunityCount} opportunities`
           }
         />
         <MetricLink
@@ -271,10 +292,10 @@ function DashboardPage() {
           </div>
           <div className="mt-2 flex items-baseline justify-between">
             <p className="text-2xl font-bold text-foreground">
-              {data ? `${profileCompletion}%` : "–"}
+              {profileKnown ? `${profileCompletion}%` : "–"}
             </p>
             <span className="text-xs text-muted-foreground">
-              {profileCompletion >= 80 ? "Strong" : "Incomplete"}
+              {!profileKnown ? "" : profileCompletion >= 80 ? "Strong" : "Incomplete"}
             </span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
@@ -333,6 +354,8 @@ function DashboardPage() {
         </div>
         {!data ? (
           <CardSkeletonGrid count={3} />
+        ) : data.failed.listings ? (
+          <EmptyRow text={LOAD_FAILED} />
         ) : data.listings.length === 0 ? (
           <EmptyRow
             text="No new listings yet. Have something to sell?"
@@ -365,6 +388,8 @@ function DashboardPage() {
         </div>
         {!data ? (
           <CardSkeletonGrid count={3} />
+        ) : data.failed.opportunities ? (
+          <EmptyRow text={LOAD_FAILED} />
         ) : data.opportunities.length === 0 ? (
           <EmptyRow text="No open opportunities right now. Check back soon." />
         ) : (
@@ -395,7 +420,11 @@ function DashboardPage() {
           </div>
           {!data || data.applications.length === 0 ? (
             <p className="rounded-xl bg-secondary px-4 py-6 text-center text-sm text-muted-foreground">
-              {data ? "You haven't applied to anything yet." : "Loading…"}
+              {!data
+                ? "Loading…"
+                : data.failed.applications
+                  ? LOAD_FAILED
+                  : "You haven't applied to anything yet."}
             </p>
           ) : (
             <ul className="space-y-3">

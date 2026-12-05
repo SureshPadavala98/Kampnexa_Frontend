@@ -63,6 +63,7 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(listing.images?.[0] ?? null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
 
   // Reset the form each time the modal opens (or a different listing is edited).
   useEffect(() => {
@@ -72,13 +73,14 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
     setImageFile(null);
     setImagePreview(listing.images?.[0] ?? null);
     setErrors({});
+    setCategoriesFailed(false);
     getCategories()
       .then((cats) => {
         if (!active) return;
         setCategories(cats);
         setForm((f) => ({ ...f, categoryId: matchCategory(cats, listing) }));
       })
-      .catch(() => null);
+      .catch(() => active && setCategoriesFailed(true));
     return () => {
       active = false;
     };
@@ -175,7 +177,11 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
               onChange={(e) => update("categoryId", e.target.value)}
               disabled={saving || categories.length === 0}
             >
-              {categories.length === 0 ? <option value="">Loading…</option> : null}
+              {categories.length === 0 ? (
+                <option value="">
+                  {categoriesFailed ? "Couldn't load categories" : "Loading…"}
+                </option>
+              ) : null}
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
