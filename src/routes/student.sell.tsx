@@ -67,12 +67,19 @@ function SellPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageMeta, setImageMeta] = useState<string>("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getCategories().catch(() => []), getStudentProfile().catch(() => null)])
+    Promise.all([
+      getCategories().catch(() => {
+        if (active) setCategoriesFailed(true);
+        return [];
+      }),
+      getStudentProfile().catch(() => null),
+    ])
       .then(([cats, prof]) => {
         if (!active) return;
         setCategories(cats);
@@ -237,7 +244,19 @@ function SellPage() {
         </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Category" htmlFor="sell-category" error={errors.category} required>
+          <Field
+            label="Category"
+            htmlFor="sell-category"
+            error={
+              errors.category ||
+              (categoriesFailed
+                ? "Couldn't load categories. Refresh the page to try again."
+                : !loadingInitial && categories.length === 0
+                  ? "No categories are available yet. Please try again later."
+                  : undefined)
+            }
+            required
+          >
             <Select
               id="sell-category"
               value={form.categoryId}

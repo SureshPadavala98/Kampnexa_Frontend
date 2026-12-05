@@ -104,15 +104,25 @@ function LandingPage() {
   const ensureStudent = useStudentAction();
   const [featured, setFeatured] = useState<Listing[] | null>(null);
   const [popular, setPopular] = useState<Opportunity[] | null>(null);
+  const [featuredFailed, setFeaturedFailed] = useState(false);
+  const [popularFailed, setPopularFailed] = useState(false);
 
   useEffect(() => {
     let mounted = true;
     getProducts({ sort: "newest", pageSize: 6 })
       .then((page) => mounted && setFeatured(page.items))
-      .catch(() => mounted && setFeatured([]));
+      .catch(() => {
+        if (!mounted) return;
+        setFeaturedFailed(true);
+        setFeatured([]);
+      });
     getOpportunities({ sort: "newest", page_size: 6 })
       .then((page) => mounted && setPopular(page.items))
-      .catch(() => mounted && setPopular([]));
+      .catch(() => {
+        if (!mounted) return;
+        setPopularFailed(true);
+        setPopular([]);
+      });
     return () => {
       mounted = false;
     };
@@ -246,7 +256,9 @@ function LandingPage() {
               <CardSkeletonGrid count={3} />
             ) : featured.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                No listings yet — be the first to sell something on your campus.
+                {featuredFailed
+                  ? "Couldn't load listings right now. Please refresh to try again."
+                  : "No listings yet — be the first to sell something on your campus."}
               </p>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -280,7 +292,9 @@ function LandingPage() {
             <CardSkeletonGrid count={3} />
           ) : popular.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-              New opportunities are posted regularly. Check back soon.
+              {popularFailed
+                ? "Couldn't load opportunities right now. Please refresh to try again."
+                : "New opportunities are posted regularly. Check back soon."}
             </p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
