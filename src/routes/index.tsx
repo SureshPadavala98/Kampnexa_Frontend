@@ -86,7 +86,7 @@ const STEPS = [
   {
     icon: UserCheck,
     title: "Verify your college",
-    text: "Sign up with your college email, pick your campus and get verified so buyers and employers know you're real.",
+    text: "Sign up with any email, pick your campus and get verified so buyers and employers know you're real.",
   },
   {
     icon: Search,

@@ -201,8 +201,8 @@ function SellPage() {
           <div className="text-sm">
             <p className="font-semibold text-foreground">College verification required</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Only verified students can sell, so buyers know who they are dealing with. Verify your
-              college email to start listing.
+              Only verified students can sell, so buyers know who they are dealing with. Pick your
+              college and confirm your email to start listing.
             </p>
             <Link
               to="/verify-college"

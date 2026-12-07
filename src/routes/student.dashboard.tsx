@@ -198,8 +198,8 @@ function DashboardPage() {
             <Clock3 className="h-5 w-5 shrink-0 text-warning" aria-hidden />
             <span>
               {verification === "pending"
-                ? "Your college verification is pending review. Verifying with a college email code is instant."
-                : "Verify your college email to sell on the marketplace and build trust with buyers and employers."}
+                ? "Your college verification is pending review. Verifying with an email code is instant."
+                : "Verify your college to sell on the marketplace and build trust with buyers and employers."}
             </span>
           </div>
           <Link

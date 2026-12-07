@@ -121,8 +121,6 @@ function VerifyCollegePage() {
     !hasCollege || !rawStatus ? "unverified" : rawStatus;
 
   const isVerified = verificationStatus === "verified" && !!profile?.college && !changingCollege;
-  const selectedCollege = colleges.find((c) => c.id === sel.collegeId);
-  const allowedDomains = selectedCollege?.email_domains ?? [];
 
   const steps: FlowStep[] = [
     { key: "account", label: "Account", done: true, current: false },
@@ -143,7 +141,7 @@ function VerifyCollegePage() {
 
     const emailTrimmed = collegeEmail.trim();
     if (!emailTrimmed) {
-      errs.collegeEmail = "Please enter your college email address.";
+      errs.collegeEmail = "Please enter your email address.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
       errs.collegeEmail = "Enter a valid email address.";
     }
@@ -284,7 +282,7 @@ function VerifyCollegePage() {
                 <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
                 <span>
                   Your manual verification request is waiting for review. You can verify instantly
-                  with your college email below.
+                  with an email code below.
                 </span>
               </div>
             ) : null}
@@ -317,13 +315,11 @@ function VerifyCollegePage() {
 
             {/* College Email Input */}
             <Field
-              label="College Email Address"
+              label="Email Address"
               htmlFor="verify-college-email"
               error={errors.collegeEmail}
               hint={
-                allowedDomains.length
-                  ? `Use your ${allowedDomains.map((d) => "@" + d).join(" or ")} email. We'll send a 6-digit code.`
-                  : "Use your official college email. We'll send a 6-digit code to it."
+                "Any email address works, including your personal one. We'll send a 6-digit code to it."
               }
               required
             >
@@ -331,7 +327,7 @@ function VerifyCollegePage() {
                 <Input
                   id="verify-college-email"
                   type="email"
-                  placeholder="student@college.ac.in"
+                  placeholder="you@gmail.com"
                   value={collegeEmail}
                   onChange={(e) => {
                     setCollegeEmail(e.target.value);
@@ -455,7 +451,7 @@ function VerifyCollegePage() {
               >
                 {manualSubmitting
                   ? "Submitting request..."
-                  : "Don't have a college email? Request manual admin verification"}
+                  : "Can't receive the code? Request manual admin verification"}
               </button>
             </div>
           </div>
