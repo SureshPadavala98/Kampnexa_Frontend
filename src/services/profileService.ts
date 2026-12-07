@@ -64,7 +64,7 @@ export async function updateStudentProfile(
   return p;
 }
 
-/** Send 6-digit OTP to student's college email for verification. */
+/** Send a 6-digit OTP to the given email to verify the student's college. */
 export async function sendCollegeVerificationOtp(
   collegeId: string,
   email: string,

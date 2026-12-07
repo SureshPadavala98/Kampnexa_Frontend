@@ -108,7 +108,7 @@ function LoginPage() {
             <Input
               id="login-identifier"
               type="text"
-              placeholder="you@college.ac.in or phone"
+              placeholder="Email or phone"
               value={login}
               onChange={(e) => setLogin(e.target.value)}
               autoComplete="username"

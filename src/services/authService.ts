@@ -25,7 +25,7 @@ export function homePathFor(role?: UserRole | null): "/employer/dashboard" | "/s
   return role === "EMPLOYER" ? "/employer/dashboard" : "/student/dashboard";
 }
 
-/** Email a 6-digit signup code. Students need a college email; employers a company email. */
+/** Email a 6-digit signup code. Any valid email address is accepted. */
 export async function sendSignupOtp(
   email: string,
   role: "STUDENT" | "EMPLOYER" = "STUDENT",

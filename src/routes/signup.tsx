@@ -51,31 +51,6 @@ export const Route = createFileRoute("/signup")({
   component: SignupPage,
 });
 
-const PERSONAL_EMAIL_DOMAINS = [
-  "gmail.com",
-  "googlemail.com",
-  "outlook.com",
-  "hotmail.com",
-  "live.com",
-  "msn.com",
-  "yahoo.com",
-  "yahoo.co.in",
-  "yahoo.in",
-  "ymail.com",
-  "icloud.com",
-  "me.com",
-  "mac.com",
-  "zoho.com",
-  "zohomail.in",
-  "proton.me",
-  "protonmail.com",
-  "aol.com",
-  "mail.com",
-  "gmx.com",
-  "rediffmail.com",
-  "yandex.com",
-];
-
 interface FormErrors {
   name?: string;
   email?: string;
@@ -99,11 +74,6 @@ const EMPTY_FORM = {
   company_name: "",
   company_website: "",
 };
-
-function isPersonalEmail(email: string): boolean {
-  const domain = email.split("@")[1]?.toLowerCase() ?? "";
-  return PERSONAL_EMAIL_DOMAINS.some((d) => domain === d || domain.endsWith("." + d));
-}
 
 function SignupPage() {
   const navigate = useNavigate();
@@ -167,15 +137,9 @@ function SignupPage() {
     if (name.length < 2) errs.name = "Please enter your full name.";
 
     if (!email) {
-      errs.email = isEmployer
-        ? "Please enter your work email."
-        : "Please enter your college email address.";
+      errs.email = "Please enter your email address.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       errs.email = "Please enter a valid email address.";
-    } else if (isPersonalEmail(email)) {
-      errs.email = isEmployer
-        ? "Please use your company email address, not a personal one."
-        : "Personal email addresses (Gmail, Outlook, etc.) are not allowed. Use your college email.";
     }
 
     if (isEmployer) {
@@ -297,7 +261,7 @@ function SignupPage() {
           ? `We sent a 6-digit code to ${cleanEmail}. It expires in 10 minutes.`
           : isEmployer
             ? "Post internships and jobs, and hire from verified college students."
-            : "Free for students. We'll confirm your college email with a 6-digit code."
+            : "Free for students. We'll confirm your email with a 6-digit code."
       }
       footer={
         step === "details" ? (
@@ -528,13 +492,13 @@ function SignupPage() {
             ) : null}
 
             <Field
-              label={isEmployer ? "Work Email" : "College Email"}
+              label="Email"
               htmlFor="signup-email"
               error={errors.email}
               hint={
                 isEmployer
-                  ? "Use your company email so students can trust your postings."
-                  : "Use your official college email (for example name@college.ac.in or .edu.in)."
+                  ? "Any email works. A company email helps students trust your postings."
+                  : "Any email address works, including Gmail or Outlook."
               }
               required
             >
@@ -542,7 +506,7 @@ function SignupPage() {
                 <Input
                   id="signup-email"
                   type="email"
-                  placeholder={isEmployer ? "you@company.com" : "rahul@college.ac.in"}
+                  placeholder={isEmployer ? "you@company.com" : "you@gmail.com"}
                   value={formData.email}
                   onChange={handleChange("email")}
                   autoComplete="email"

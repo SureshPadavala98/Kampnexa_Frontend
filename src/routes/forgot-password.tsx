@@ -116,7 +116,7 @@ function ForgotPasswordPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@college.ac.in"
+                placeholder="you@gmail.com"
                 autoComplete="email"
                 disabled={submitting}
                 className="pl-9"
