@@ -4,6 +4,7 @@ import type {
   AuthUser,
   LoginPayload,
   RegisterPayload,
+  SendOtpPayload,
   SendOtpResponse,
 } from "@/types/auth";
 import { getState, resetState, setState, type SessionUser, type UserRole } from "./store";
@@ -25,12 +26,13 @@ export function homePathFor(role?: UserRole | null): "/employer/dashboard" | "/s
   return role === "EMPLOYER" ? "/employer/dashboard" : "/student/dashboard";
 }
 
-/** Email a 6-digit signup code. Any valid email address is accepted. */
-export async function sendSignupOtp(
-  email: string,
-  role: "STUDENT" | "EMPLOYER" = "STUDENT",
-): Promise<SendOtpResponse> {
-  return api.post<SendOtpResponse>("/auth/signup/send-otp/", { email, role }, { skipAuth: true });
+/** Email a 6-digit signup code. Validates Step 1 details when provided. */
+export async function sendSignupOtp(payload: SendOtpPayload): Promise<SendOtpResponse> {
+  return api.post<SendOtpResponse>(
+    "/auth/signup/send-otp/",
+    { ...payload, role: payload.role || "STUDENT" },
+    { skipAuth: true },
+  );
 }
 
 /** Check a signup code before the rest of the form is submitted. */

@@ -170,7 +170,20 @@ function SignupPage() {
   const requestCode = async (): Promise<boolean> => {
     setSendingOtp(true);
     try {
-      const res = await sendSignupOtp(cleanEmail, isEmployer ? "EMPLOYER" : "STUDENT");
+      const res = await sendSignupOtp({
+        name: formData.name.trim(),
+        email: cleanEmail,
+        phone_number: formData.phone_number.trim() || undefined,
+        password: formData.password,
+        password_confirm: formData.password_confirm,
+        role: isEmployer ? "EMPLOYER" : "STUDENT",
+        ...(isEmployer
+          ? {
+              company_name: formData.company_name.trim(),
+              company_website: formData.company_website.trim() || undefined,
+            }
+          : {}),
+      });
       setDevOtp(res.dev_otp ?? null);
       setCooldown(RESEND_SECONDS);
       toast.success(res.message || `Verification code sent to ${cleanEmail}.`);
