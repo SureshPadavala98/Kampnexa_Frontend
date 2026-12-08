@@ -15,7 +15,7 @@ import {
 } from "@/services/employerService";
 import { logoutUser } from "@/services/authService";
 import { errorMessage, fieldErrors } from "@/lib/apiClient";
-import { initialsOf } from "@/utils/format";
+import { CompanyLogoUploader } from "@/components/CompanyLogoUploader";
 
 export const Route = createFileRoute("/employer/profile")({
   head: () => ({ meta: [{ title: "Company profile — Kampnexa" }] }),
@@ -226,9 +226,7 @@ function EmployerProfilePage() {
 
         <div className="space-y-6">
           <Card className="p-5 text-center">
-            <span className="gradient-primary mx-auto flex h-16 w-16 items-center justify-center rounded-2xl font-display text-xl font-bold text-primary-foreground shadow-glow">
-              {initialsOf(profile.company_name)}
-            </span>
+            <CompanyLogoUploader profile={profile} onUpdated={setProfile} />
             <h3 className="mt-3 text-base font-semibold text-foreground">{profile.company_name}</h3>
             <p className="text-xs text-muted-foreground">{profile.email}</p>
             <div className="mt-3 flex items-center justify-center gap-1.5 text-sm">

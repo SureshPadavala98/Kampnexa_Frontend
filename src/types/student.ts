@@ -7,8 +7,14 @@ export interface College {
   country?: string;
   college_type?: string;
   is_verified?: boolean;
+  verification_status?: "pending" | "verified" | "rejected";
   website?: string;
   email_domains?: string[];
+}
+
+export interface StateWithCities {
+  name: string;
+  cities: string[];
 }
 
 export interface Skill {
@@ -36,6 +42,8 @@ export interface StudentProfileData {
   resume_url: string | null;
   is_profile_completed: boolean;
   profile_completion_percentage: number;
+  /** Labels of profile items still empty; selling and applying need this to be empty. */
+  profile_missing_fields?: string[];
   created_at: string;
   updated_at: string;
 }

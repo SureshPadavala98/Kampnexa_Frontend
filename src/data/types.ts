@@ -106,6 +106,12 @@ export interface Opportunity {
   companyDescription?: string;
   companyWebsite?: string;
   isAcceptingApplications?: boolean;
+  companyLogoUrl?: string;
+  /** "external" postings are applied to on the company's site via externalApplyUrl. */
+  applyMode?: "internal" | "external";
+  externalApplyUrl?: string;
+  /** How well the signed-in student's resume/skills fit (detail view only). */
+  match?: { percentage: number; matched_skills: string[]; missing_skills: string[] };
 }
 
 export type ApplicationStatus = "applied" | "under-review" | "interview" | "offered" | "rejected";

@@ -8,6 +8,8 @@ import { Field, Input, Select, Textarea } from "@/components/ui/kampnexa-input";
 import { CONDITIONS, type ContactPreference, type ProductCondition } from "@/data/types";
 import { createProduct, getCategories } from "@/services/marketplaceService";
 import { getStudentProfile } from "@/services/profileService";
+import { ProfileGateNotice } from "@/components/ProfileGate";
+import { profileGapFromError } from "@/lib/profileGap";
 import type { BackendCategory } from "@/types/marketplace";
 import { toBackendCondition, toBackendContactPref } from "@/types/marketplace";
 import type { StudentProfileData } from "@/types/student";
@@ -115,6 +117,12 @@ function SellPage() {
     reader.readAsDataURL(file);
   };
 
+  const missingFields = profile?.profile_missing_fields ?? [];
+  const profileGap =
+    profile && (missingFields.length || profile.profile_completion_percentage < 100)
+      ? { percentage: profile.profile_completion_percentage, missing: missingFields }
+      : null;
+
   const submit = async () => {
     const errs: Record<string, string> = {};
     if (form.title.trim().length < 5)
@@ -135,6 +143,10 @@ function SellPage() {
 
     if (!profile?.is_college_verified) {
       toast.error("Verify your college before listing a product.");
+      return;
+    }
+    if (profileGap) {
+      toast.error("Complete your profile (100%) before listing an item.");
       return;
     }
 
@@ -158,6 +170,14 @@ function SellPage() {
         params: { listingId: created.id },
       });
     } catch (err) {
+      const gap = profileGapFromError(err);
+      if (gap && profile) {
+        setProfile({
+          ...profile,
+          profile_completion_percentage: gap.percentage,
+          profile_missing_fields: gap.missing,
+        });
+      }
       const perField = fieldErrors(err);
       const mapped: Record<string, string> = {};
       for (const [k, v] of Object.entries(perField)) {
@@ -213,6 +233,12 @@ function SellPage() {
           </div>
         </div>
       )}
+
+      {hasCollege && profileGap ? (
+        <div className="mt-6">
+          <ProfileGateNotice gap={profileGap} action="list an item" />
+        </div>
+      ) : null}
 
       <form
         onSubmit={(e) => {
@@ -441,7 +467,7 @@ function SellPage() {
         <Button
           type="submit"
           size="lg"
-          disabled={submitting || !hasCollege}
+          disabled={submitting || !hasCollege || Boolean(profileGap)}
           className="w-full sm:w-auto"
         >
           {submitting ? (

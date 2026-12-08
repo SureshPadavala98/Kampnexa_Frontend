@@ -4,7 +4,7 @@ import type { Opportunity } from "@/data/types";
 import { opportunityTypeLabel } from "@/data/types";
 import { formatCompactINR, formatDate, daysUntil } from "@/utils/format";
 import { Badge } from "@/components/ui/kampnexa-badge";
-import { initialsOf } from "@/utils/format";
+import { CompanyLogo } from "@/components/CompanyLogo";
 import { cn } from "@/lib/utils";
 
 function compensation(o: Opportunity): string | null {
@@ -43,12 +43,11 @@ export function OpportunityCard({
   return (
     <article className="flex flex-col rounded-2xl border border-border bg-card p-5 shadow-soft transition-shadow hover:shadow-card">
       <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className="gradient-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-display text-sm font-bold text-primary-foreground"
-        >
-          {initialsOf(opportunity.company)}
-        </span>
+        <CompanyLogo
+          company={opportunity.company}
+          logoUrl={opportunity.companyLogoUrl}
+          className="h-11 w-11 text-sm"
+        />
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-foreground">
             <Link
@@ -90,6 +89,9 @@ export function OpportunityCard({
         ) : (
           <Badge tone="warning">Unverified</Badge>
         )}
+        {opportunity.applyMode === "external" ? (
+          <Badge tone="outline">Apply on company site</Badge>
+        ) : null}
       </div>
 
       {opportunity.description ? (

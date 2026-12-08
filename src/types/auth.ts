@@ -64,4 +64,9 @@ export interface ApiErrorResponse {
   message?: string;
   errors?: Record<string, string[] | string>;
   detail?: string;
+  /** e.g. "profile_incomplete" when selling/applying needs a 100% profile. */
+  code?: string;
+  missing_fields?: string[];
+  profile_completion_percentage?: number;
+  external_apply_url?: string;
 }

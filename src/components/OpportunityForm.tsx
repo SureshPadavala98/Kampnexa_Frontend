@@ -21,6 +21,8 @@ interface FormState {
   prize_pool: string;
   deadline: string;
   application_requirements: string;
+  apply_mode: "internal" | "external";
+  external_apply_url: string;
 }
 
 const PAY_TYPES: OpportunityType[] = ["internship", "part-time", "ambassador"];
@@ -62,6 +64,8 @@ function initialState(o?: EmployerOpportunity): FormState {
     prize_pool: o?.prize_pool ?? "",
     deadline: o?.deadline ?? "",
     application_requirements: (o?.application_requirements ?? ["Resume"]).join("\n"),
+    apply_mode: o?.apply_mode ?? "internal",
+    external_apply_url: o?.external_apply_url ?? "",
   };
 }
 
@@ -121,6 +125,12 @@ export function OpportunityForm({
     const duration = form.duration_months ? Number(form.duration_months) : null;
     if (duration != null && (duration < 1 || duration > 60))
       errs.duration_months = "Enter 1–60 months.";
+    const applyUrl = form.external_apply_url.trim();
+    if (form.apply_mode === "external") {
+      if (!applyUrl) errs.external_apply_url = "Add the link where students should apply.";
+      else if (!/^https?:\/\/\S+\.\S+/i.test(applyUrl))
+        errs.external_apply_url = "Enter a full link starting with https://";
+    }
     setErrors(errs);
     if (Object.keys(errs).length) return null;
 
@@ -141,6 +151,8 @@ export function OpportunityForm({
       prize_pool: showPrize ? form.prize_pool.trim() : "",
       deadline: form.deadline || null,
       application_requirements: lines(form.application_requirements),
+      apply_mode: form.apply_mode,
+      external_apply_url: form.apply_mode === "external" ? applyUrl : "",
       status,
     };
   };
@@ -345,20 +357,76 @@ export function OpportunityForm({
             />
           </Field>
         </div>
-        <Field
-          label="What applicants should include"
-          htmlFor="op-reqs"
-          hint="One per line. Defaults to “Resume”."
-          error={allErrors.application_requirements}
-        >
-          <Textarea
-            id="op-reqs"
-            rows={3}
-            value={form.application_requirements}
-            onChange={(e) => set("application_requirements", e.target.value)}
-            disabled={submitting}
-          />
-        </Field>
+        <fieldset>
+          <legend className="mb-2 text-xs font-semibold text-foreground">How students apply</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(
+              [
+                [
+                  "internal",
+                  "On Kampnexa",
+                  "Students apply here with their resume; you review them in Applications.",
+                ],
+                ["external", "On our website", "Students are sent to your careers page or form."],
+              ] as const
+            ).map(([value, label, hint]) => (
+              <label
+                key={value}
+                className={`flex cursor-pointer gap-2 rounded-xl border p-3 text-sm ${
+                  form.apply_mode === value ? "border-primary bg-primary/5" : "border-border"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="op-apply-mode"
+                  value={value}
+                  checked={form.apply_mode === value}
+                  onChange={() => set("apply_mode", value)}
+                  disabled={submitting}
+                  className="mt-0.5 accent-primary"
+                />
+                <span>
+                  <span className="block font-medium text-foreground">{label}</span>
+                  <span className="block text-xs text-muted-foreground">{hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {form.apply_mode === "external" ? (
+          <Field
+            label="Apply link"
+            htmlFor="op-apply-url"
+            required
+            hint="Where students should apply, e.g. your careers page."
+            error={allErrors.external_apply_url}
+          >
+            <Input
+              id="op-apply-url"
+              type="url"
+              placeholder="https://careers.yourcompany.com/role"
+              value={form.external_apply_url}
+              onChange={(e) => set("external_apply_url", e.target.value)}
+              disabled={submitting}
+            />
+          </Field>
+        ) : null}
+        {form.apply_mode === "internal" ? (
+          <Field
+            label="What applicants should include"
+            htmlFor="op-reqs"
+            hint="One per line. Defaults to “Resume”."
+            error={allErrors.application_requirements}
+          >
+            <Textarea
+              id="op-reqs"
+              rows={3}
+              value={form.application_requirements}
+              onChange={(e) => set("application_requirements", e.target.value)}
+              disabled={submitting}
+            />
+          </Field>
+        ) : null}
       </Card>
 
       {allErrors.non_field_errors ? (

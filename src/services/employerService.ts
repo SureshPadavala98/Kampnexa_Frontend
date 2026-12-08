@@ -17,6 +17,7 @@ export interface EmployerProfile {
   industry: string;
   location: string;
   company_size: string;
+  logo_url: string | null;
   is_verified: boolean;
   verification_status: "pending" | "verified" | "rejected";
   created_at: string;
@@ -79,6 +80,8 @@ export interface OpportunityInput {
   prize_pool: string;
   deadline: string | null;
   application_requirements: string[];
+  apply_mode: "internal" | "external";
+  external_apply_url: string;
   status: Exclude<OpportunityStatus, "expired">;
 }
 
@@ -96,6 +99,18 @@ export async function updateEmployerProfile(
     payload,
   );
   syncCompanyName(res.profile.company_name, res.profile.name);
+  return res.profile;
+}
+
+/** Upload a new company logo (PNG/JPG/WebP, up to 2 MB) or remove the current one. */
+export async function updateEmployerLogo(logo: File | null): Promise<EmployerProfile> {
+  const formData = new FormData();
+  if (logo) formData.append("logo", logo);
+  else formData.append("remove_logo", "true");
+  const res = await api.patch<{ success: boolean; profile: EmployerProfile }>(
+    "/employer/profile/",
+    formData,
+  );
   return res.profile;
 }
 
