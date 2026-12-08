@@ -39,6 +39,13 @@ export interface RegisterPayload {
 
 export interface SendOtpPayload {
   email: string;
+  role?: "STUDENT" | "EMPLOYER";
+  name?: string;
+  phone_number?: string;
+  password?: string;
+  password_confirm?: string;
+  company_name?: string;
+  company_website?: string;
 }
 
 export interface SendOtpResponse {
