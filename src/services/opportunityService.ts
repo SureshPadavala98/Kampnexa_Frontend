@@ -6,6 +6,7 @@ import {
   type BackendOpportunityDetail,
   type BackendOpportunityItem,
   type OpportunityFilters,
+  type ResumeMatchesResponse,
   backendOpportunityToFrontend,
 } from "@/types/opportunity";
 import type { PaginatedResponse } from "@/types/marketplace";
@@ -38,6 +39,34 @@ export async function getOpportunities(filters: OpportunityFilters = {}): Promis
     items: res.results.map(backendOpportunityToFrontend),
     total: res.count,
     hasMore: Boolean(res.next),
+  };
+}
+
+export interface ResumeMatches {
+  hasResume: boolean;
+  resumeReadable: boolean;
+  detectedSkills: string[];
+  items: {
+    opportunity: Opportunity;
+    percentage: number;
+    matchedSkills: string[];
+    missingSkills: string[];
+  }[];
+}
+
+/** Open opportunities ranked by how well they match the student's resume and skills. */
+export async function getResumeMatches(limit = 20): Promise<ResumeMatches> {
+  const res = await api.get<ResumeMatchesResponse>(`/opportunities/matches/?limit=${limit}`);
+  return {
+    hasResume: res.has_resume,
+    resumeReadable: res.resume_readable,
+    detectedSkills: res.detected_skills ?? [],
+    items: (res.results ?? []).map((r) => ({
+      opportunity: backendOpportunityToFrontend(r.opportunity),
+      percentage: r.match_percentage,
+      matchedSkills: r.matched_skills,
+      missingSkills: r.missing_skills,
+    })),
   };
 }
 

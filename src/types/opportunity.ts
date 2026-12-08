@@ -20,9 +20,36 @@ export interface BackendOpportunityItem {
   status: string;
   is_saved: boolean;
   has_applied: boolean;
+  company_logo_url?: string | null;
+  apply_mode?: ApplyMode;
+}
+
+export type ApplyMode = "internal" | "external";
+
+export interface OpportunityMatch {
+  percentage: number;
+  matched_skills: string[];
+  missing_skills: string[];
+}
+
+export interface ResumeMatchItem {
+  opportunity: BackendOpportunityItem;
+  match_percentage: number;
+  matched_skills: string[];
+  missing_skills: string[];
+}
+
+export interface ResumeMatchesResponse {
+  success: boolean;
+  has_resume: boolean;
+  resume_readable: boolean;
+  detected_skills: string[];
+  results: ResumeMatchItem[];
 }
 
 export interface BackendOpportunityDetail extends BackendOpportunityItem {
+  external_apply_url?: string;
+  match?: OpportunityMatch | null;
   description: string;
   responsibilities: string[];
   eligibility: string;
@@ -101,5 +128,9 @@ export function backendOpportunityToFrontend(
     companyDescription: detail?.company_description || undefined,
     companyWebsite: detail?.company_website || undefined,
     isAcceptingApplications: detail?.is_accepting_applications,
+    companyLogoUrl: b.company_logo_url || undefined,
+    applyMode: b.apply_mode ?? "internal",
+    externalApplyUrl: detail?.external_apply_url || undefined,
+    match: detail?.match ?? undefined,
   };
 }

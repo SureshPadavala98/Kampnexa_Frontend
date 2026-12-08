@@ -26,6 +26,7 @@ import {
 import type { ResumeData } from "@/types/student";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/apiClient";
+import { ResumeMatches } from "@/components/ResumeMatches";
 
 export const Route = createFileRoute("/student/resume")({
   head: () => ({
@@ -142,9 +143,7 @@ function ResumePage() {
                   <FileText className="h-7 w-7" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-foreground">
-                    {resume.name}
-                  </p>
+                  <p className="truncate text-sm font-semibold text-foreground">{resume.name}</p>
                   <p className="text-xs text-muted-foreground">
                     {Math.round(resume.size / 1024)} KB · Active Profile Resume
                   </p>
@@ -175,11 +174,7 @@ function ResumePage() {
                   )}
                   Replace file
                 </Button>
-                <Button
-                  variant="danger"
-                  onClick={handleDelete}
-                  disabled={uploading || deleting}
-                >
+                <Button variant="danger" onClick={handleDelete} disabled={uploading || deleting}>
                   {deleting ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                   ) : (
@@ -261,11 +256,13 @@ function ResumePage() {
             <ul className="mt-3 space-y-2.5 text-xs text-muted-foreground">
               <li className="flex items-start gap-2">
                 <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
-                Recruiters only receive your resume when you explicitly apply to their opportunities.
+                Recruiters only receive your resume when you explicitly apply to their
+                opportunities.
               </li>
               <li className="flex items-start gap-2">
                 <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
-                Accepted formats: {ACCEPTED_EXTENSIONS.join(", ").toUpperCase()}. Max size {MAX_SIZE_KB / 1024} MB.
+                Accepted formats: {ACCEPTED_EXTENSIONS.join(", ").toUpperCase()}. Max size{" "}
+                {MAX_SIZE_KB / 1024} MB.
               </li>
               <li className="flex items-start gap-2">
                 <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
@@ -275,6 +272,12 @@ function ResumePage() {
           </Card>
         </div>
       </div>
+
+      {!loading ? (
+        <div className="mt-6">
+          <ResumeMatches refreshKey={resume ? `${resume.name}:${resume.size}` : "none"} />
+        </div>
+      ) : null}
     </div>
   );
 }

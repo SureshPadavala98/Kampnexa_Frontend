@@ -15,7 +15,13 @@ import {
   Upload,
   CheckCircle2,
   Globe,
+  ExternalLink,
+  Sparkles,
 } from "lucide-react";
+import { CompanyLogo } from "@/components/CompanyLogo";
+import { ProfileGateNotice } from "@/components/ProfileGate";
+import { profileGapFromError, type ProfileGap } from "@/lib/profileGap";
+import { getStudentProfile } from "@/services/profileService";
 import { PageContainer } from "@/components/PageContainer";
 import { Button } from "@/components/ui/kampnexa-button";
 import { Badge, Card } from "@/components/ui/kampnexa-badge";
@@ -31,7 +37,7 @@ import { useStudentAction } from "@/hooks/useStudentAction";
 import { ApiError, errorMessage } from "@/lib/apiClient";
 import { getResume, validateResumeFile } from "@/services/resumeService";
 import { useKampnexa } from "@/hooks/useKampnexa";
-import { formatDate, daysUntil, initialsOf, formatCompactINR } from "@/utils/format";
+import { formatDate, daysUntil, formatCompactINR } from "@/utils/format";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/student/opportunities/$opportunityId")({
@@ -121,11 +127,32 @@ function OpportunityDetail({ opportunity }: { opportunity: Opportunity }) {
   const [useProfileResume, setUseProfileResume] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [gap, setGap] = useState<ProfileGap | null>(null);
+  const [gapOpen, setGapOpen] = useState(false);
+  const isExternal = opportunity.applyMode === "external" && Boolean(opportunity.externalApplyUrl);
+  const isStudent = state.user?.role === "STUDENT";
 
-  // Sync profile resume on mount if missing in client store
+  // Sync profile resume on mount if missing in client store, and learn whether the
+  // profile is complete enough (100%) to apply.
   useEffect(() => {
+    if (!isStudent) return;
+    let active = true;
     getResume().catch(() => null);
-  }, []);
+    getStudentProfile()
+      .then((p) => {
+        if (!active) return;
+        const missing = p.profile_missing_fields ?? [];
+        setGap(
+          missing.length || p.profile_completion_percentage < 100
+            ? { percentage: p.profile_completion_percentage, missing }
+            : null,
+        );
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [isStudent]);
 
   const deadlineDays = opportunity.deadline
     ? daysUntil(opportunity.deadline)
@@ -150,6 +177,14 @@ function OpportunityDetail({ opportunity }: { opportunity: Opportunity }) {
   const openApply = () => {
     if (applied || !accepting) return;
     if (!ensureStudent()) return;
+    if (gap) {
+      setGapOpen(true);
+      return;
+    }
+    if (isExternal) {
+      window.open(opportunity.externalApplyUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
     if (!state.resume && !customFile) {
       setNoResumeConfirm(true);
       return;
@@ -183,7 +218,14 @@ function OpportunityDetail({ opportunity }: { opportunity: Opportunity }) {
       setApplyOpen(false);
       toast.success(`Application submitted successfully for “${opportunity.title}”!`);
     } catch (err) {
-      toast.error(errorMessage(err, "Failed to submit application. Please try again."));
+      const missing = profileGapFromError(err);
+      if (missing) {
+        setGap(missing);
+        setApplyOpen(false);
+        setGapOpen(true);
+      } else {
+        toast.error(errorMessage(err, "Failed to submit application. Please try again."));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -214,9 +256,11 @@ function OpportunityDetail({ opportunity }: { opportunity: Opportunity }) {
 
       <Card className="p-6 sm:p-8">
         <div className="flex flex-wrap items-start gap-4">
-          <span className="gradient-primary flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl font-display text-lg font-bold text-primary-foreground">
-            {initialsOf(opportunity.company)}
-          </span>
+          <CompanyLogo
+            company={opportunity.company}
+            logoUrl={opportunity.companyLogoUrl}
+            className="h-14 w-14 rounded-2xl text-lg"
+          />
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-bold text-foreground">{opportunity.title}</h1>
             <p className="mt-0.5 text-sm text-muted-foreground">{opportunity.company}</p>
@@ -243,6 +287,35 @@ function OpportunityDetail({ opportunity }: { opportunity: Opportunity }) {
             </div>
           </div>
         </div>
+
+        {opportunity.match ? (
+          <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                <Sparkles className="h-4 w-4 text-primary" aria-hidden /> Your resume match
+              </p>
+              <span className="font-display text-lg font-bold text-primary">
+                {opportunity.match.percentage}%
+              </span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary">
+              <div
+                className="gradient-primary h-full rounded-full"
+                style={{ width: `${opportunity.match.percentage}%` }}
+              />
+            </div>
+            {opportunity.match.matched_skills.length ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                You have: {opportunity.match.matched_skills.join(", ")}
+              </p>
+            ) : null}
+            {opportunity.match.missing_skills.length ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                To learn: {opportunity.match.missing_skills.join(", ")}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         <dl className="mt-6 grid grid-cols-2 gap-4 rounded-2xl bg-secondary/60 p-4 text-sm sm:grid-cols-4">
           <div>
@@ -376,6 +449,10 @@ function OpportunityDetail({ opportunity }: { opportunity: Opportunity }) {
               </>
             ) : !accepting ? (
               "Applications closed"
+            ) : isExternal ? (
+              <>
+                <ExternalLink className="h-4 w-4" aria-hidden /> Apply on company site
+              </>
             ) : (
               <>
                 <Send className="h-4 w-4" aria-hidden /> Apply Now
@@ -397,6 +474,17 @@ function OpportunityDetail({ opportunity }: { opportunity: Opportunity }) {
           </Button>
         </div>
       </Card>
+
+      {isExternal && accepting && !applied ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          This employer takes applications on their own website. You'll be taken there in a new tab.
+        </p>
+      ) : null}
+
+      {/* Complete-profile prompt */}
+      <Modal open={gapOpen} onClose={() => setGapOpen(false)} title="Complete your profile first">
+        {gap ? <ProfileGateNotice gap={gap} action="apply" /> : null}
+      </Modal>
 
       {/* No-resume prompt */}
       <Modal
