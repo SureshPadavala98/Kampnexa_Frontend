@@ -27,21 +27,28 @@ export const Textarea = forwardRef<
 Textarea.displayName = "Textarea";
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
-  ({ className, children, ...props }, ref) => (
-    <div className="relative w-full">
-      <select
-        ref={ref}
-        className={cn(baseField, "h-10 appearance-none pr-9 cursor-pointer", className)}
-        {...props}
-      >
-        {children}
-      </select>
-      <ChevronDown
-        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-        aria-hidden
-      />
-    </div>
-  ),
+  ({ className, children, ...props }, ref) => {
+    // Width classes (w-40, sm:w-72…) size the wrapper, so the arrow stays inside the box.
+    const classes = (className ?? "").split(/\s+/).filter(Boolean);
+    const isWidth = (c: string) => /^([a-z0-9-]+:)*w-/.test(c);
+    const widths = classes.filter(isWidth);
+    const rest = classes.filter((c) => !isWidth(c));
+    return (
+      <div className={cn("relative w-full", widths)}>
+        <select
+          ref={ref}
+          className={cn(baseField, "h-10 appearance-none pr-9 cursor-pointer", rest)}
+          {...props}
+        >
+          {children}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden
+        />
+      </div>
+    );
+  },
 );
 Select.displayName = "Select";
 
