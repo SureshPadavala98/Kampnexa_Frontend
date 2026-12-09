@@ -228,11 +228,14 @@ export function CollegeSelector({
               value={knownCity ? cities.find((c) => same(c, city)) : ""}
               disabled={!state}
               onChange={(e) => {
-                resetCollegeOther();
                 if (e.target.value === OTHER) {
                   setCityOther(true);
+                  setCollegeOther(true);
+                  setNewCollegeName("");
+                  setNewCollegeError("");
                   onChange({ state, city: "", collegeId: "" });
                 } else {
+                  resetCollegeOther();
                   onChange({ state, city: e.target.value, collegeId: "" });
                 }
               }}
