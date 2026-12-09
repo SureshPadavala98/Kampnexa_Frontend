@@ -265,7 +265,11 @@ export function CollegeSelector({
               }}
             >
               <option value="">
-                {availableColleges.length ? "Select college" : "No colleges listed yet"}
+                {!state.trim() || !city.trim()
+                  ? "Choose a state and city first"
+                  : availableColleges.length
+                    ? "Select college"
+                    : "No colleges listed yet, choose Other"}
               </option>
               {availableColleges.map((c) => (
                 <option key={c.id} value={c.id}>
