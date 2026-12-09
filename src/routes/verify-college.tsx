@@ -318,9 +318,7 @@ function VerifyCollegePage() {
               label="Email Address"
               htmlFor="verify-college-email"
               error={errors.collegeEmail}
-              hint={
-                "Any email address works, including your personal one. We'll send a 6-digit code to it."
-              }
+              hint="We'll send a 6-digit code to this email address."
               required
             >
               <div className="relative">
@@ -329,14 +327,10 @@ function VerifyCollegePage() {
                   type="email"
                   placeholder="you@gmail.com"
                   value={collegeEmail}
-                  onChange={(e) => {
-                    setCollegeEmail(e.target.value);
-                    if (errors.collegeEmail) {
-                      setErrors((prev) => ({ ...prev, collegeEmail: undefined }));
-                    }
-                  }}
+                  readOnly
+                  aria-readonly="true"
                   disabled={sendingOtp || isVerified}
-                  className="pl-9"
+                  className="pl-9 bg-muted/50 text-muted-foreground cursor-not-allowed focus:border-input focus:ring-0"
                   required
                 />
                 <Mail

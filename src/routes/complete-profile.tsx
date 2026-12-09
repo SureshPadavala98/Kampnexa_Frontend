@@ -264,8 +264,10 @@ function CompleteProfilePage() {
                 id="cp-email"
                 type="email"
                 value={form.contactEmail}
-                onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
+                readOnly
+                aria-readonly="true"
                 disabled={submitting}
+                className="bg-muted/50 text-muted-foreground cursor-not-allowed focus:border-input focus:ring-0"
               />
             </Field>
             <Field
