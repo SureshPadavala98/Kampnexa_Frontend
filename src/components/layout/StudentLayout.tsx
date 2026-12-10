@@ -9,7 +9,11 @@ import {
   User,
   SendHorizontal,
 } from "lucide-react";
+import { useEffect } from "react";
 import { VerificationBadge } from "@/components/StatusBadges";
+import { isAuthenticated } from "@/lib/apiClient";
+import { getStudentProfile } from "@/services/profileService";
+import { getState } from "@/services/store";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { collegeShortName } from "@/utils/format";
 import { cn } from "@/lib/utils";
@@ -51,6 +55,12 @@ function StudentSidebarFooter() {
 }
 
 export function StudentLayout() {
+  // Refresh the cached college/verification once per visit so the sidebar is never stale.
+  useEffect(() => {
+    const role = getState().user?.role;
+    if (isAuthenticated() && (!role || role === "STUDENT")) getStudentProfile().catch(() => {});
+  }, []);
+
   return (
     <PortalLayout
       role="STUDENT"

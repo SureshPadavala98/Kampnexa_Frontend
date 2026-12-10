@@ -19,19 +19,30 @@ export function Modal({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Keep the latest onClose without re-running the effects below: callers pass a new
+  // function on every render, and re-running the focus effect on each keystroke used
+  // to move focus to the close button (so a typed space closed the dialog).
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", onKey);
-    const first = ref.current?.querySelector<HTMLElement>(
-      "button, [href], input, select, textarea",
-    );
-    first?.focus();
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
+
+  // Focus the first form field (or button) once, when the dialog opens.
+  useEffect(() => {
+    if (!open) return;
+    const root = ref.current;
+    const first =
+      root?.querySelector<HTMLElement>("input, select, textarea") ??
+      root?.querySelector<HTMLElement>("button, [href]");
+    first?.focus();
+  }, [open]);
 
   if (!open || typeof document === "undefined") return null;
 

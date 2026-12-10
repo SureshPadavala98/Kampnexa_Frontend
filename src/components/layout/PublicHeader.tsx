@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { useKampnexa } from "@/hooks/useKampnexa";
@@ -24,7 +24,11 @@ const NAV: NavItem[] = [
 export function PublicHeader() {
   const [open, setOpen] = useState(false);
   const state = useKampnexa();
-  const loggedIn = typeof window !== "undefined" && isAuthenticated();
+  // Read the session only after mount so the server HTML and the first client render match.
+  const [loggedIn, setLoggedIn] = useState(false);
+  useEffect(() => {
+    setLoggedIn(isAuthenticated());
+  }, [state.user]);
   const displayName =
     state.profile?.fullName || state.user?.name || state.user?.username || "Account";
   const dashboardPath = homePathFor(state.user?.role);

@@ -274,7 +274,9 @@ function OpportunityDetail({ opportunity }: { opportunity: Opportunity }) {
                   <BadgeCheck className="h-3.5 w-3.5" aria-hidden /> Verified employer
                 </Badge>
               ) : (
-                <Badge tone="warning">Employer not yet verified — review carefully</Badge>
+                <Badge tone="warning" className="h-auto whitespace-normal py-0.5 text-left">
+                  Employer not yet verified — review carefully
+                </Badge>
               )}
               {applied ? (
                 <Badge
