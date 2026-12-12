@@ -91,7 +91,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Buy. Sell. Grow. Campus marketplace and career opportunities for students.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://kampnexa.in" },
+      { property: "og:url", content: "https://www.kampnexa.com" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
