@@ -20,12 +20,13 @@ export function PublicFooter() {
             products, internships, jobs and campus communities across India.
           </p>
           <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-            <MapPin className="h-4 w-4" aria-hidden /> kampnexa.in — built for campuses, by students
+            <MapPin className="h-4 w-4" aria-hidden /> kampnexa.com — built for campuses, by
+            students
           </p>
           <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
             <Mail className="h-4 w-4" aria-hidden />
-            <a href="mailto:hello@kampnexa.in" className="hover:text-primary">
-              hello@kampnexa.in
+            <a href="mailto:support@kampnexa.com" className="hover:text-primary">
+              support@kampnexa.com
             </a>
           </p>
         </div>
@@ -73,13 +74,18 @@ export function PublicFooter() {
               </Link>
             </li>
             <li>
-              <a href="mailto:support@kampnexa.in" className="hover:text-primary">
+              <a href="mailto:support@kampnexa.com" className="hover:text-primary">
                 Help &amp; Contact
               </a>
             </li>
             <li>
-              <Link to="/" hash="trust" className="hover:text-primary">
-                Terms &amp; Privacy
+              <Link to="/terms" className="hover:text-primary">
+                Terms of Use
+              </Link>
+            </li>
+            <li>
+              <Link to="/privacy" className="hover:text-primary">
+                Privacy Policy
               </Link>
             </li>
           </ul>

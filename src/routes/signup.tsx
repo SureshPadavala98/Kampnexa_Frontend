@@ -640,6 +640,17 @@ function SignupPage() {
                 "Verify email & continue →"
               )}
             </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              By creating an account you agree to our{" "}
+              <Link to="/terms" className="font-medium text-primary hover:underline">
+                Terms of Use
+              </Link>{" "}
+              and{" "}
+              <Link to="/privacy" className="font-medium text-primary hover:underline">
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </form>
         </>
       )}

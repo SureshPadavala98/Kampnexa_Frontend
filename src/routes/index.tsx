@@ -47,7 +47,7 @@ export const Route = createFileRoute("/")({
           "Campus marketplace and career opportunities for students across Indian colleges. Free for students.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://kampnexa.in" },
+      { property: "og:url", content: "https://www.kampnexa.com" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
@@ -160,7 +160,7 @@ function LandingPage() {
             <div>
               <p className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 <GraduationCap className="h-3.5 w-3.5" aria-hidden />
-                Multi-college student platform · kampnexa.in
+                Multi-college student platform · kampnexa.com
               </p>
               <h1 className="mt-4 text-4xl font-bold leading-tight text-foreground sm:text-5xl">
                 Buy. Sell. <span className="text-gradient-primary">Grow.</span>

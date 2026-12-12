@@ -14,8 +14,10 @@ import { Route as CompleteProfileRouteImport } from './routes/complete-profile'
 import { Route as EmployerRouteImport } from './routes/employer'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as StudentRouteImport } from './routes/student'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyCollegeRouteImport } from './routes/verify-college'
 import { Route as EmployerIndexRouteImport } from './routes/employer.index'
 import { Route as EmployerApplicationsRouteImport } from './routes/employer.applications'
@@ -66,6 +68,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
@@ -74,6 +81,11 @@ const SignupRoute = SignupRouteImport.update({
 const StudentRoute = StudentRouteImport.update({
   id: '/student',
   path: '/student',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyCollegeRoute = VerifyCollegeRouteImport.update({
@@ -208,8 +220,10 @@ export interface FileRoutesByFullPath {
   '/employer': typeof EmployerRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/student': typeof StudentRouteWithChildren
+  '/terms': typeof TermsRoute
   '/verify-college': typeof VerifyCollegeRoute
   '/employer/applications': typeof EmployerApplicationsRouteWithChildren
   '/employer/dashboard': typeof EmployerDashboardRoute
@@ -240,7 +254,9 @@ export interface FileRoutesByTo {
   '/complete-profile': typeof CompleteProfileRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/verify-college': typeof VerifyCollegeRoute
   '/employer/applications': typeof EmployerApplicationsRouteWithChildren
   '/employer/dashboard': typeof EmployerDashboardRoute
@@ -273,8 +289,10 @@ export interface FileRoutesById {
   '/employer': typeof EmployerRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
   '/student': typeof StudentRouteWithChildren
+  '/terms': typeof TermsRoute
   '/verify-college': typeof VerifyCollegeRoute
   '/employer/applications': typeof EmployerApplicationsRouteWithChildren
   '/employer/dashboard': typeof EmployerDashboardRoute
@@ -308,8 +326,10 @@ export interface FileRouteTypes {
     | '/employer'
     | '/forgot-password'
     | '/login'
+    | '/privacy'
     | '/signup'
     | '/student'
+    | '/terms'
     | '/verify-college'
     | '/employer/applications'
     | '/employer/dashboard'
@@ -340,7 +360,9 @@ export interface FileRouteTypes {
     | '/complete-profile'
     | '/forgot-password'
     | '/login'
+    | '/privacy'
     | '/signup'
+    | '/terms'
     | '/verify-college'
     | '/employer/applications'
     | '/employer/dashboard'
@@ -372,8 +394,10 @@ export interface FileRouteTypes {
     | '/employer'
     | '/forgot-password'
     | '/login'
+    | '/privacy'
     | '/signup'
     | '/student'
+    | '/terms'
     | '/verify-college'
     | '/employer/applications'
     | '/employer/dashboard'
@@ -406,8 +430,10 @@ export interface RootRouteChildren {
   EmployerRoute: typeof EmployerRouteWithChildren
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
+  PrivacyRoute: typeof PrivacyRoute
   SignupRoute: typeof SignupRoute
   StudentRoute: typeof StudentRouteWithChildren
+  TermsRoute: typeof TermsRoute
   VerifyCollegeRoute: typeof VerifyCollegeRoute
 }
 
@@ -448,6 +474,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signup': {
       id: '/signup'
       path: '/signup'
@@ -460,6 +493,13 @@ declare module '@tanstack/react-router' {
       path: '/student'
       fullPath: '/student'
       preLoaderRoute: typeof StudentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify-college': {
@@ -745,8 +785,10 @@ const rootRouteChildren: RootRouteChildren = {
   EmployerRoute: EmployerRouteWithChildren,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
+  PrivacyRoute: PrivacyRoute,
   SignupRoute: SignupRoute,
   StudentRoute: StudentRouteWithChildren,
+  TermsRoute: TermsRoute,
   VerifyCollegeRoute: VerifyCollegeRoute,
 }
 export const routeTree = rootRouteImport
