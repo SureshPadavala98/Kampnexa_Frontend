@@ -26,6 +26,7 @@ import type { College, StudentProfileData } from "@/types/student";
 import { useKampnexa } from "@/hooks/useKampnexa";
 import { useRequireStudent } from "@/hooks/useRequireStudent";
 import { errorMessage } from "@/lib/apiClient";
+import { NOINDEX } from "@/lib/seo";
 
 const RESEND_SECONDS = 60;
 
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/verify-college")({
   head: () => ({
     meta: [
       { title: "Verify your college — Kampnexa" },
+      NOINDEX,
       {
         name: "description",
         content: "Select your college and verify your student affiliation on Kampnexa.",

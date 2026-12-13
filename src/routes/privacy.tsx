@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { canonical } from "@/lib/seo";
 import { LegalPage, SUPPORT_EMAIL } from "@/components/LegalPage";
 
 export const Route = createFileRoute("/privacy")({
@@ -6,7 +7,9 @@ export const Route = createFileRoute("/privacy")({
     meta: [
       { title: "Privacy Policy — Kampnexa" },
       { name: "description", content: "How Kampnexa collects, uses and protects your data." },
+      ...canonical("/privacy").meta,
     ],
+    links: canonical("/privacy").links,
   }),
   component: PrivacyPage,
 });

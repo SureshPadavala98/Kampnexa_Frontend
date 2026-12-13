@@ -10,11 +10,13 @@ import { useKampnexa } from "@/hooks/useKampnexa";
 import { errorMessage } from "@/lib/apiClient";
 import { useRequireStudent } from "@/hooks/useRequireStudent";
 import { Loader2, AlertCircle } from "lucide-react";
+import { NOINDEX } from "@/lib/seo";
 
 export const Route = createFileRoute("/complete-profile")({
   head: () => ({
     meta: [
       { title: "Complete your profile — Kampnexa" },
+      NOINDEX,
       {
         name: "description",
         content:

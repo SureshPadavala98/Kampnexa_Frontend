@@ -13,6 +13,7 @@ import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { OG_IMAGE, SITE_NAME } from "@/lib/seo";
 
 function NotFoundComponent() {
   return (
@@ -91,7 +92,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Buy. Sell. Grow. Campus marketplace and career opportunities for students.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.kampnexa.com" },
+      { property: "og:site_name", content: SITE_NAME },
+      { property: "og:locale", content: "en_IN" },
+      { property: "og:image", content: OG_IMAGE },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:image", content: OG_IMAGE },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
