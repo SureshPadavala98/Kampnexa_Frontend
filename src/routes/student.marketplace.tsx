@@ -28,7 +28,6 @@ import {
 import { getColleges } from "@/services/collegeService";
 import type { BackendCategory } from "@/types/marketplace";
 import type { College } from "@/types/student";
-import { useKampnexa } from "@/hooks/useKampnexa";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { errorMessage } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
@@ -97,11 +96,7 @@ function MarketplacePage() {
   const setView = (next: View) =>
     navigate({ search: next === "my" ? { view: "my" } : {}, replace: true });
 
-  const state = useKampnexa();
-  const [filters, setFilters] = useState<Filters>(() => ({
-    ...INITIAL,
-    collegeId: state.collegeId ?? "all",
-  }));
+  const [filters, setFilters] = useState<Filters>(INITIAL);
   const debouncedSearch = useDebouncedValue(filters.search.trim(), 350);
   const debouncedMin = useDebouncedValue(filters.minPrice, 400);
   const debouncedMax = useDebouncedValue(filters.maxPrice, 400);
