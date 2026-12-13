@@ -24,6 +24,7 @@ import { Field, Input } from "@/components/ui/kampnexa-input";
 import { registerUser, sendSignupOtp } from "@/services/authService";
 import { errorMessage, fieldErrors } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
+import { NOINDEX } from "@/lib/seo";
 
 type SignupRole = "student" | "employer";
 
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/signup")({
   head: () => ({
     meta: [
       { title: "Sign up — Kampnexa" },
+      NOINDEX,
       {
         name: "description",
         content:

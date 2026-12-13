@@ -30,6 +30,7 @@ import { errorMessage } from "@/lib/apiClient";
 import { CardSkeletonGrid } from "@/components/ui/kampnexa-skeleton";
 import type { Listing, Opportunity } from "@/data/types";
 import heroIllustration from "@/assets/hero-illustration.png";
+import { canonical, STRUCTURED_DATA } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -47,9 +48,11 @@ export const Route = createFileRoute("/")({
           "Campus marketplace and career opportunities for students across Indian colleges. Free for students.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.kampnexa.com" },
+      ...canonical("/").meta,
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: canonical("/").links,
+    scripts: [{ type: "application/ld+json", children: STRUCTURED_DATA }],
   }),
   component: LandingPage,
 });

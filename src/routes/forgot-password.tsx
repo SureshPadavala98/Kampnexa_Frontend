@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input } from "@/components/ui/kampnexa-input";
 import { requestPasswordReset, resetPassword } from "@/services/authService";
 import { errorMessage, fieldErrors } from "@/lib/apiClient";
+import { NOINDEX } from "@/lib/seo";
 
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({
-    meta: [{ title: "Reset password — Kampnexa" }],
+    meta: [{ title: "Reset password — Kampnexa" }, NOINDEX],
   }),
   component: ForgotPasswordPage,
 });

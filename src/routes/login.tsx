@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/kampnexa-button";
 import { Field, Input } from "@/components/ui/kampnexa-input";
 import { loginUser, homePathFor } from "@/services/authService";
 import { ApiError } from "@/lib/apiClient";
+import { NOINDEX } from "@/lib/seo";
 
 /** Only follow same-site redirects that belong to the signed-in user's portal. */
 function safeRedirect(target: string | undefined, role: "STUDENT" | "EMPLOYER" | "ADMIN"): string {
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Login — Kampnexa" },
+      NOINDEX,
       {
         name: "description",
         content: "Log in to Kampnexa to buy, sell and grow on your campus.",

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonical } from "@/lib/seo";
 import { LegalPage, SUPPORT_EMAIL } from "@/components/LegalPage";
 
 export const Route = createFileRoute("/terms")({
@@ -9,7 +10,9 @@ export const Route = createFileRoute("/terms")({
         name: "description",
         content: "The rules for using Kampnexa's campus marketplace and careers platform.",
       },
+      ...canonical("/terms").meta,
     ],
+    links: canonical("/terms").links,
   }),
   component: TermsPage,
 });
