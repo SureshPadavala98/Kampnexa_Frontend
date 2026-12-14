@@ -175,6 +175,7 @@ function MarketplacePage() {
       maxPrice: debouncedMax ? Number(debouncedMax) : undefined,
       conditions: filters.conditions,
       sort: filters.sort,
+      excludeOwn: true,
       page,
       pageSize: PAGE_SIZE,
     })

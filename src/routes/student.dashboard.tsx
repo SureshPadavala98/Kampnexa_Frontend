@@ -92,7 +92,12 @@ function DashboardPage() {
   useEffect(() => {
     let active = true;
     Promise.allSettled([
-      getProducts({ sort: "newest", pageSize: 4, collegeId: state.collegeId ?? undefined }),
+      getProducts({
+        sort: "newest",
+        pageSize: 3,
+        collegeId: state.collegeId ?? undefined,
+        excludeOwn: true,
+      }),
       getOpportunities({ sort: "newest", page_size: 3 }),
       getMyApplications(),
       getStudentProfile(),

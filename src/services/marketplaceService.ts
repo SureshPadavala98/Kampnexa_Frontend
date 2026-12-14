@@ -46,6 +46,7 @@ export interface ProductFilters {
   maxPrice?: number;
   search?: string;
   sort?: "newest" | "price-asc" | "price-desc";
+  excludeOwn?: boolean;
   page?: number;
   pageSize?: number;
 }
@@ -65,6 +66,7 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Listing
     params.set("max_price", String(filters.maxPrice));
   if (filters.search) params.set("search", filters.search);
   if (filters.sort) params.set("sort", filters.sort);
+  if (filters.excludeOwn) params.set("exclude_own", "true");
   if (filters.page) params.set("page", String(filters.page));
   if (filters.pageSize) params.set("page_size", String(filters.pageSize));
 
