@@ -39,6 +39,7 @@ export interface Listing {
   id: string;
   title: string;
   category: ListingCategory;
+  categoryId?: string;
   categoryName: string;
   price: number;
   condition: ProductCondition;

@@ -19,7 +19,7 @@ export interface ListingPage {
   hasMore: boolean;
 }
 
-function toPage(res: PaginatedResponse<BackendProductListItem>): ListingPage {
+function toPage(res: PaginatedResponse<BackendProductListItem | BackendProductDetail>): ListingPage {
   return {
     items: res.results.map(backendProductToListing),
     total: res.count,
@@ -158,7 +158,7 @@ export async function getSavedProducts(page = 1): Promise<ListingPage> {
 
 export async function getMyProducts(page = 1): Promise<ListingPage> {
   return toPage(
-    await api.get<PaginatedResponse<BackendProductListItem>>(
+    await api.get<PaginatedResponse<BackendProductDetail>>(
       `/marketplace/my/?page=${page}&page_size=50`,
     ),
   );
