@@ -10,7 +10,7 @@ import {
   type Listing,
   type ProductCondition,
 } from "@/data/types";
-import { getCategories, updateProduct } from "@/services/marketplaceService";
+import { getCategories, getProductById, updateProduct } from "@/services/marketplaceService";
 import type { BackendCategory } from "@/types/marketplace";
 import { toBackendCondition, toBackendContactPref } from "@/types/marketplace";
 import { errorMessage, fieldErrors } from "@/lib/apiClient";
@@ -37,7 +37,7 @@ interface FormState {
 function formFromListing(listing: Listing): FormState {
   return {
     title: listing.title,
-    categoryId: "",
+    categoryId: listing.categoryId ?? "",
     price: String(listing.price || ""),
     condition: listing.condition,
     description: listing.description,
@@ -47,6 +47,10 @@ function formFromListing(listing: Listing): FormState {
 }
 
 function matchCategory(cats: BackendCategory[], listing: Listing): string {
+  if (listing.categoryId) {
+    const byId = cats.find((c) => c.id === listing.categoryId);
+    if (byId) return byId.id;
+  }
   const byName = cats.find(
     (c) =>
       c.slug === listing.category || c.name.toLowerCase() === listing.categoryName.toLowerCase(),
@@ -54,11 +58,17 @@ function matchCategory(cats: BackendCategory[], listing: Listing): string {
   return byName?.id ?? cats[0]?.id ?? "";
 }
 
+function hasFullListingDetails(listing: Listing): boolean {
+  return Boolean(listing.description.trim()) && Boolean(listing.categoryId);
+}
+
 /** Owner-only modal to edit a marketplace listing's details and photo. */
 export function EditListingModal({ open, onClose, listing, onSaved }: EditListingModalProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [categories, setCategories] = useState<BackendCategory[]>([]);
   const [saving, setSaving] = useState(false);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+  const [detailFailed, setDetailFailed] = useState(false);
   const [form, setForm] = useState<FormState>(() => formFromListing(listing));
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(listing.images?.[0] ?? null);
@@ -69,18 +79,46 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
   useEffect(() => {
     if (!open) return;
     let active = true;
+    const needsDetailFetch = !hasFullListingDetails(listing);
     setForm(formFromListing(listing));
     setImageFile(null);
     setImagePreview(listing.images?.[0] ?? null);
     setErrors({});
     setCategoriesFailed(false);
-    getCategories()
+    setDetailFailed(false);
+    setLoadingDetails(needsDetailFetch);
+
+    const categoriesPromise = getCategories()
       .then((cats) => {
-        if (!active) return;
+        if (!active) return [] as BackendCategory[];
         setCategories(cats);
-        setForm((f) => ({ ...f, categoryId: matchCategory(cats, listing) }));
+        return cats;
       })
-      .catch(() => active && setCategoriesFailed(true));
+      .catch(() => {
+        if (active) setCategoriesFailed(true);
+        return [] as BackendCategory[];
+      });
+
+    const detailPromise = needsDetailFetch
+      ? getProductById(listing.id).catch(() => {
+          if (active) setDetailFailed(true);
+          return null;
+        })
+      : Promise.resolve(listing);
+
+    Promise.all([categoriesPromise, detailPromise]).then(([cats, resolvedListing]) => {
+      if (!active) return;
+      const target = resolvedListing ?? listing;
+      if (needsDetailFetch && resolvedListing) {
+        setForm(formFromListing(resolvedListing));
+        setImagePreview(resolvedListing.images?.[0] ?? null);
+      }
+      if (cats.length > 0) {
+        setForm((f) => ({ ...f, categoryId: matchCategory(cats, target) }));
+      }
+      setLoadingDetails(false);
+    });
+
     return () => {
       active = false;
     };
@@ -145,6 +183,8 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
     }
   };
 
+  const formLocked = saving || loadingDetails || detailFailed;
+
   return (
     <Modal
       open={open}
@@ -153,6 +193,16 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
       className="max-h-[90vh] max-w-lg overflow-y-auto"
     >
       <form onSubmit={handleSave} className="space-y-4 pt-1" noValidate>
+        {loadingDetails ? (
+          <p className="flex items-center gap-2 rounded-xl border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading listing details…
+          </p>
+        ) : null}
+        {detailFailed ? (
+          <p className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+            Couldn&apos;t load the full listing details. Please close and try again.
+          </p>
+        ) : null}
         {errors.non_field_errors ? (
           <p className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
             {errors.non_field_errors}
@@ -165,7 +215,7 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
             value={form.title}
             onChange={(e) => update("title", e.target.value)}
             maxLength={200}
-            disabled={saving}
+            disabled={formLocked}
           />
         </Field>
 
@@ -175,7 +225,7 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
               id="edit-category"
               value={form.categoryId}
               onChange={(e) => update("categoryId", e.target.value)}
-              disabled={saving || categories.length === 0}
+              disabled={formLocked || categories.length === 0}
             >
               {categories.length === 0 ? (
                 <option value="">
@@ -198,7 +248,7 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
               min={1}
               value={form.price}
               onChange={(e) => update("price", e.target.value)}
-              disabled={saving}
+              disabled={formLocked}
             />
           </Field>
         </div>
@@ -209,7 +259,7 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
               id="edit-condition"
               value={form.condition}
               onChange={(e) => update("condition", e.target.value as ProductCondition)}
-              disabled={saving}
+              disabled={formLocked}
             >
               {CONDITIONS.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -228,7 +278,7 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
               id="edit-contact"
               value={form.contactPreference}
               onChange={(e) => update("contactPreference", e.target.value as ContactPreference)}
-              disabled={saving}
+              disabled={formLocked}
             >
               <option value="in-app">In-app chat</option>
               <option value="phone">Phone</option>
@@ -243,7 +293,7 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
             rows={4}
             value={form.description}
             onChange={(e) => update("description", e.target.value)}
-            disabled={saving}
+            disabled={formLocked}
           />
         </Field>
 
@@ -253,7 +303,7 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
             checked={form.negotiable}
             onChange={(e) => update("negotiable", e.target.checked)}
             className="h-4 w-4 rounded border-border accent-primary"
-            disabled={saving}
+            disabled={formLocked}
           />
           Price is negotiable
         </label>
@@ -281,7 +331,7 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
                   type="button"
                   onClick={() => fileRef.current?.click()}
                   className="mt-1 text-xs text-primary hover:underline"
-                  disabled={saving}
+                  disabled={formLocked}
                 >
                   Change photo
                 </button>
@@ -304,7 +354,7 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              disabled={saving}
+              disabled={formLocked}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border py-4 text-xs font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary"
             >
               <ImagePlus className="h-4 w-4" /> Upload a photo
@@ -317,7 +367,7 @@ export function EditListingModal({ open, onClose, listing, onSaved }: EditListin
           <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" disabled={formLocked}>
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             {saving ? "Saving…" : "Save changes"}
           </Button>

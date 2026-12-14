@@ -127,6 +127,7 @@ export function backendProductToListing(p: BackendProductListItem | BackendProdu
     id: p.id,
     title: p.title,
     category: toListingCategory(p.category_slug || p.category_name || "other"),
+    categoryId: detail?.category?.id,
     categoryName: p.category_name || "Other",
     price: typeof p.price === "number" ? p.price : parseFloat(String(p.price)) || 0,
     condition: toFrontendCondition(p.condition),
