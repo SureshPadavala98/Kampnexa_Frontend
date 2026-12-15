@@ -90,7 +90,7 @@ function CompleteProfilePage() {
     { key: "account", label: "Account", done: true, current: false },
     {
       key: "verify",
-      label: "Verify college",
+      label: "Select college",
       done: isVerified,
       current: !isVerified,
     },
@@ -180,12 +180,12 @@ function CompleteProfilePage() {
               <div className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0 text-warning" aria-hidden />
                 <span>
-                  Your college isn't verified yet. You can save your profile now, but you need to
-                  verify before selling on the marketplace.
+                  You haven&apos;t selected a college yet. You can save your profile now, and pick
+                  your college before selling on the marketplace.
                 </span>
               </div>
               <Button type="button" size="sm" onClick={() => navigate({ to: "/verify-college" })}>
-                Verify college →
+                Select college →
               </Button>
             </div>
           )}

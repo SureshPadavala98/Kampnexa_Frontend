@@ -219,16 +219,15 @@ function SellPage() {
         <div className="mt-6 flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4 text-warning-foreground">
           <AlertCircle className="h-5 w-5 shrink-0 text-warning mt-0.5" />
           <div className="text-sm">
-            <p className="font-semibold text-foreground">College verification required</p>
+            <p className="font-semibold text-foreground">College selection required</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Only verified students can sell, so buyers know who they are dealing with. Pick your
-              college and confirm your email to start listing.
+              Select your college first so buyers know which campus you are selling from.
             </p>
             <Link
               to="/verify-college"
               className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
             >
-              <Building2 className="h-3.5 w-3.5" /> Verify your college
+              <Building2 className="h-3.5 w-3.5" /> Select your college
             </Link>
           </div>
         </div>
