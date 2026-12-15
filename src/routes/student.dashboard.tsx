@@ -202,16 +202,15 @@ function DashboardPage() {
           <div className="flex items-center gap-2.5">
             <Clock3 className="h-5 w-5 shrink-0 text-warning" aria-hidden />
             <span>
-              {verification === "pending"
-                ? "Your college verification is pending review. Verifying with an email code is instant."
-                : "Verify your college to sell on the marketplace and build trust with buyers and employers."}
+              Select your college to sell on the marketplace and connect with students on your
+              campus.
             </span>
           </div>
           <Link
             to="/verify-college"
             className="rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
           >
-            Verify college now →
+            Select college now →
           </Link>
         </div>
       ) : null}

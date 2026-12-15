@@ -248,7 +248,7 @@ function SignupPage() {
         toast.success("Account created! Complete your company profile to start posting.");
         navigate({ to: "/employer/dashboard" });
       } else {
-        toast.success("Account created! Next, verify your college.");
+        toast.success("Account created! Next, select your college.");
         navigate({ to: "/verify-college" });
       }
     } catch (err) {

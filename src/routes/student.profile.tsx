@@ -468,7 +468,7 @@ function ProfilePage() {
                 className="mt-3 inline-flex h-8 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground hover:bg-secondary"
               >
                 <GraduationCap className="h-4 w-4" />
-                {verification === "verified" ? "Change college" : "Verify college"}
+                {verification === "verified" ? "Change college" : "Select college"}
               </Link>
             </div>
           </Card>
